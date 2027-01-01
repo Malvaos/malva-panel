@@ -1,0 +1,44 @@
+// segmented-control.slint — N-option segmented control with a springy sliding thumb.
+// Click a segment, or Tab to it and use ← →. Labels are elided when a segment is too narrow; it can be disabled.
+import { Theme } from "global.slint";
+import { FocusRing } from "focus-ring.slint";
+
+export component SegmentedControl inherits Rectangle {
+    in property <[string]> options;
+    in-out property <int> selected: 0;
+    in property <length> inset: 4px;
+    in property <length> label-size: 14px;
+    in property <bool> enabled: true;
+    // true: a press moves `selected` itself. false: it only emits `edited(i)` and the owner, which keeps `selected`
+    // bound to its own state, decides.
+    in property <bool> auto-select: true;
+    callback edited(int);
+    property <length> seg: (self.width - 2 * inset) / max(1, options.length);
+    property <bool> kbd: false;
+    function select(i: int) { if (root.enabled && i >= 0 && i < options.length) { if (root.auto-select) { selected = i; } root.edited(i); } }
+    width: 296px; height: 46px; border-radius: self.height / 2; background: Theme.dark ? Theme.surface : Theme.tile;
+    opacity: root.enabled ? 1 : 0.4;
+    accessible-role: tab-list; accessible-enabled: root.enabled;
+    Rectangle { visible: selected >= 0 && selected < options.length; x: inset + selected * seg; y: inset; width: seg; height: parent.height - 2 * inset; border-radius: self.height / 2; background: Theme.dark ? Theme.faint : Theme.surface;
+        drop-shadow-blur: 10px; drop-shadow-color: Theme.shadow; drop-shadow-offset-y: 3px;
+        animate x { duration: Theme.duration-slow; easing: Theme.ease-spring; } }
+    for n[i] in options: Text { x: inset + i * seg + 4px; width: max(0px, seg - 8px); height: parent.height; text: n; font-size: label-size; font-weight: Theme.weight-semibold;
+        color: selected == i ? (Theme.dark ? Theme.white : Theme.ink) : Theme.mute; overflow: elide; horizontal-alignment: center; vertical-alignment: center; }
+    FocusRing { shown: root.kbd && root.enabled; corner: root.height / 2; }
+    fs := FocusScope {
+        enabled: root.enabled; focus-on-click: false;
+        focus-gained(reason) => { root.kbd = reason == FocusReason.tab-navigation; }
+        focus-lost => { root.kbd = false; }
+        key-pressed(e) => {
+            if (e.text == Key.LeftArrow || e.text == Key.UpArrow) { root.select(selected - 1); return accept; }
+            if (e.text == Key.RightArrow || e.text == Key.DownArrow) { root.select(selected + 1); return accept; }
+            if (e.text == Key.Home) { root.select(0); return accept; }
+            if (e.text == Key.End) { root.select(options.length - 1); return accept; }
+            return reject;
+        }
+    }
+    for i in options.length: seg-touch := TouchArea { x: inset + i * seg; width: seg; enabled: root.enabled; mouse-cursor: MouseCursor.pointer;
+        accessible-role: tab; accessible-label: options[i]; accessible-checkable: true; accessible-checked: selected == i;
+        accessible-action-default => { root.select(i); }
+        clicked => { root.select(i); } }
+}

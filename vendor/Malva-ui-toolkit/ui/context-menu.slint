@@ -1,0 +1,38 @@
+// context-menu.slint — a menu with a submenu, hover highlight and full arrow-key navigation.
+// ↑ ↓ move (jumping over separators and disabled items), → opens the submenu, ← leaves it, ⏎ chooses, Esc closes the submenu.
+// ⏎ on a submenu row opens the submenu instead of firing; the submenu sits beside the row that owns it.
+import { Theme } from "global.slint";
+import { Entry, MenuList, MenuNav } from "menu.slint";
+
+export component ContextMenu inherits Rectangle {
+    in property <[Entry]> rows;
+    in property <[Entry]> subrows;
+    in-out property <int> hot1: 0;
+    in-out property <int> hot2: 1;
+    in-out property <int> mark: 2;
+    in-out property <bool> sub-open: true;
+    in-out property <bool> in-sub: false;
+    in-out property <string> picked;
+    callback activated(string);
+    function enter-sub() { sub-open = true; in-sub = true; hot2 = MenuNav.step(subrows, -1, 1); }
+    changed hot1 => { sub-open = rows[hot1].kind == 2; if (!sub-open) { in-sub = false; } }
+    width: 306px; height: 150px;
+    fs := FocusScope { key-pressed(e) => {
+        if (e.text == Key.DownArrow) { if (in-sub) { hot2 = MenuNav.step(subrows, hot2, 1); } else { hot1 = MenuNav.step(rows, hot1, 1); } return accept; }
+        if (e.text == Key.UpArrow) { if (in-sub) { hot2 = MenuNav.step(subrows, hot2, -1); } else { hot1 = MenuNav.step(rows, hot1, -1); } return accept; }
+        if (e.text == Key.RightArrow) { if (rows[hot1].kind == 2) { enter-sub(); } return accept; }
+        if (e.text == Key.LeftArrow) { in-sub = false; return accept; }
+        if (e.text == Key.Return) {
+            if (in-sub) { if (!MenuNav.skippable(subrows, hot2)) { picked = subrows[hot2].text; mark = hot2; root.activated(picked); } }
+            else if (rows[hot1].kind == 2) { enter-sub(); }
+            else if (!MenuNav.skippable(rows, hot1)) { picked = rows[hot1].text; root.activated(picked); }
+            return accept;
+        }
+        if (e.text == Key.Escape) { sub-open = false; in-sub = false; return accept; }
+        reject } }
+    MenuList { x: 0px; y: 0px; entries: rows; hot <=> root.hot1;
+        pick(i) => { fs.focus(); if (rows[i].kind == 2) { sub-open = true; } else { picked = rows[i].text; root.activated(picked); } } }
+    MenuList { visible: sub-open; x: sub-open ? 168px : 158px; y: MenuNav.top(rows, hot1) - 6px; width: 138px; entries: subrows; check: mark; hot <=> root.hot2;
+        animate x { duration: Theme.duration-fast; easing: ease-out; }
+        pick(i) => { fs.focus(); picked = subrows[i].text; mark = i; root.activated(picked); } }
+}

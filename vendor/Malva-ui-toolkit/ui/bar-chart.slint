@@ -1,0 +1,51 @@
+// bar-chart.slint — interactive bar chart: hover or tap to select, callout, gridlines and an average rule.
+// The plot follows the chart's width; values are clamped to 0…100; ← → / Home / End move the selection from the keyboard.
+import { Theme } from "global.slint";
+import { FocusRing } from "focus-ring.slint";
+
+export component BarChart inherits Rectangle {
+    in property <[int]> values;
+    in property <[string]> labels;
+    in property <float> average: 50;
+    in property <string> unit: "%";
+    in-out property <int> selected: 0;
+    callback edited(int);
+    property <length> pw: max(0px, root.width - 34px);          // plot width (272 px at the default 306 px)
+    property <length> slot: pw / max(1, values.length);
+    property <int> sel: max(0, min(values.length - 1, selected));
+    property <bool> kbd: false;
+    function pick(i: int) { if (i >= 0 && i < values.length) { selected = i; root.edited(i); } }
+    width: 306px; height: 156px;
+    accessible-role: list; accessible-label: "Chart";
+    for g[i] in ["100", "50", "0"]: Rectangle { x: 0px; y: 36px + i * 48px; width: pw; height: 1px; background: Theme.surface; }
+    for g[i] in ["100", "50", "0"]: Text { x: pw + 6px; y: 29px + i * 48px; width: 28px; height: 14px; text: g; font-size: Theme.font-micro; color: Theme.faint; vertical-alignment: center; }
+    Rectangle { x: 0px; y: 36px; width: pw; height: 96px; clip: true;
+        for v[i] in values: Rectangle { x: slot * i + (slot - 24px) / 2; y: 96px - max(0, min(100, v)) * 0.96px; width: 24px; height: max(0, min(100, v)) * 0.96px + 8px; border-radius: Theme.radius-sm;
+            background: selected == i ? Theme.accent : Theme.surface-hi; animate background { duration: Theme.duration-fast; }
+            animate y, height { duration: Theme.duration-slower; easing: Theme.ease-spring; } }
+        for i in Math.floor(pw / 8px): Rectangle { x: i * 8px; y: 96px * (1 - average / 100); width: 4px; height: 1px; background: Theme.subtle; } }
+    for dn[i] in labels: Text { x: slot * i; y: 138px; width: slot; height: 16px; text: dn; font-size: Theme.font-caption; overflow: elide;
+        font-weight: selected == i ? 600 : 400; color: selected == i ? Theme.accent : Theme.mute; horizontal-alignment: center; vertical-alignment: center; }
+    Rectangle { visible: values.length > 0; x: slot * sel + (slot - 48px) / 2; y: max(0px, 36px + 96px * (1 - max(0, min(100, values[sel])) / 100) - 34px); width: 48px; height: 24px;
+        animate x, y { duration: Theme.duration-base; easing: Theme.ease-spring; }
+        Rectangle { x: 20px; y: 17px; width: 8px; height: 8px; transform-rotation: 45deg; background: Theme.surface-top; }
+        Rectangle { border-radius: Theme.radius-md; background: Theme.surface-top;
+            Text { text: "\{values[sel]}\{unit}"; font-size: Theme.font-footnote; font-weight: Theme.weight-semibold; color: Theme.ink; horizontal-alignment: center; vertical-alignment: center; } } }
+    FocusRing { shown: root.kbd; corner: Theme.radius-lg; }
+    fs := FocusScope {
+        focus-on-click: false;
+        focus-gained(reason) => { root.kbd = reason == FocusReason.tab-navigation; }
+        focus-lost => { root.kbd = false; }
+        key-pressed(e) => {
+            if (e.text == Key.LeftArrow) { root.pick(sel - 1); return accept; }
+            if (e.text == Key.RightArrow) { root.pick(sel + 1); return accept; }
+            if (e.text == Key.Home) { root.pick(0); return accept; }
+            if (e.text == Key.End) { root.pick(values.length - 1); return accept; }
+            return reject;
+        }
+    }
+    for i in values.length: TouchArea { x: slot * i; y: 4px; width: slot; height: 148px; mouse-cursor: MouseCursor.pointer;
+        accessible-role: list-item; accessible-label: "\{labels[i]}: \{values[i]}\{unit}"; accessible-checkable: true; accessible-checked: selected == i;
+        accessible-action-default => { root.pick(i); }
+        changed has-hover => { if (self.has-hover) { selected = i; } } clicked => { root.pick(i); } }
+}

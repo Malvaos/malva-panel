@@ -1,0 +1,115 @@
+// slider.slint — horizontal Slider (capsule thumb) and VerticalSlider (Control Center pill).
+// Drag the thumb (it follows the pointer without jumping) or click the track; with the keyboard: ← → ↑ ↓ step, Home / End,
+// PageUp / PageDown move by ten steps. Both can be disabled and announce themselves as sliders.
+import { Theme } from "global.slint";
+import { Icon } from "icons.slint";
+import { FocusRing } from "focus-ring.slint";
+
+export component Slider inherits Rectangle {
+    in-out property <float> value: 0.5;
+    in property <float> step: 0.05;
+    in property <bool> enabled: true;
+    in property <string> label;
+    // Text for a bubble above the thumb while it is dragged or has the keyboard; empty draws none.
+    in property <string> bubble;
+    // 0: continuous. n: the thumb snaps to n + 1 stops.
+    in property <int> steps: 0;
+    // For specimen sheets and design previews: draw a state without a pointer or a key.
+    in property <bool> force-drag: false;
+    in property <bool> force-focus: false;
+    out property <bool> dragging: (ta.pressed || root.force-drag) && root.enabled;
+    callback edited(float);
+    property <length> knob: 40px;
+    property <length> travel: max(1px, self.width - knob);
+    property <float> v: max(0, min(1, value));
+    property <length> grab: 0px;
+    property <bool> kbd: false;
+    function snap(x: float) -> float { return root.steps > 0 ? Math.round(max(0, min(1, x)) * root.steps) / root.steps : max(0, min(1, x)); }
+    function set(x: float) { value = root.snap(x); edited(value); }
+    function pick(x: length) { set((x - knob / 2) / travel); }
+    height: 52px; min-width: 120px;
+    opacity: root.enabled ? 1 : 0.4;
+    accessible-role: slider; accessible-label: root.label; accessible-enabled: root.enabled;
+    accessible-value: root.v; accessible-value-minimum: 0; accessible-value-maximum: 1; accessible-value-step: root.step;
+    accessible-action-increment => { root.set(root.v + root.step); }
+    accessible-action-decrement => { root.set(root.v - root.step); }
+    Rectangle { y: (parent.height - 8px) / 2; height: 8px; border-radius: Theme.radius-xs; background: Theme.surface-hi; }
+    Rectangle { x: 0px; y: (parent.height - 8px) / 2; width: knob / 2 + travel * v; height: 8px; border-radius: Theme.radius-xs; background: Theme.accent; }
+    Rectangle { x: travel * v; y: (parent.height - self.height) / 2; width: knob; height: 28px; border-radius: 14px; background: Theme.white;
+        transform-scale: ta.pressed ? 1.08 : 1; drop-shadow-blur: 12px; drop-shadow-color: Theme.shadow; drop-shadow-offset-y: 4px;
+        animate transform-scale { duration: Theme.duration-fast; }
+        FocusRing { shown: (root.kbd || root.force-focus) && root.enabled; corner: 14px; } }
+    if root.bubble != "" && (root.dragging || ((root.kbd || root.force-focus) && root.enabled)): Rectangle {
+        x: travel * v + knob / 2 - self.width / 2; y: (parent.height - 28px) / 2 - self.height - 6px;
+        width: max(36px, bt.preferred-width + 16px); height: 28px; border-radius: Theme.radius-md; background: Theme.text;
+        bt := Text { width: 100%; height: 100%; text: root.bubble; color: Theme.tile; font-size: Theme.font-footnote; font-weight: Theme.weight-semibold; horizontal-alignment: center; vertical-alignment: center; }
+    }
+    fs := FocusScope {
+        enabled: root.enabled; focus-on-click: false;
+        focus-gained(reason) => { root.kbd = reason == FocusReason.tab-navigation; }
+        focus-lost => { root.kbd = false; }
+        key-pressed(e) => {
+            if (e.text == Key.LeftArrow || e.text == Key.DownArrow) { root.set(root.v - (root.steps > 0 ? 1.0 / root.steps : root.step)); return accept; }
+            if (e.text == Key.RightArrow || e.text == Key.UpArrow) { root.set(root.v + (root.steps > 0 ? 1.0 / root.steps : root.step)); return accept; }
+            if (e.text == Key.PageDown) { root.set(root.v - 10 * root.step); return accept; }
+            if (e.text == Key.PageUp) { root.set(root.v + 10 * root.step); return accept; }
+            if (e.text == Key.Home) { root.set(0); return accept; }
+            if (e.text == Key.End) { root.set(1); return accept; }
+            return reject;
+        }
+    }
+    ta := TouchArea {
+        enabled: root.enabled;
+        pointer-event(e) => {
+            if (e.kind == PointerEventKind.down) {
+                // grab the thumb where it was touched; a press on the bare track jumps the thumb under the pointer
+                let centre = knob / 2 + travel * v;
+                grab = Math.abs((self.mouse-x - centre) / 1px) <= knob / 2 / 1px ? self.mouse-x - centre : 0px;
+                pick(self.mouse-x - grab);
+            }
+        }
+        moved => { if (self.pressed) { pick(self.mouse-x - grab); } }
+    }
+}
+
+export component VerticalSlider inherits Rectangle {
+    in property <string> d;
+    in-out property <float> value: 0.5;
+    in property <float> step: 0.05;
+    in property <bool> enabled: true;
+    in property <string> label;
+    callback edited(float);
+    property <float> v: max(0, min(1, value));
+    property <bool> kbd: false;
+    function set(x: float) { value = max(0, min(1, x)); edited(value); }
+    width: 64px; height: 152px; border-radius: 24px; background: Theme.surface; clip: true;
+    opacity: root.enabled ? 1 : 0.4;
+    accessible-role: slider; accessible-label: root.label; accessible-enabled: root.enabled;
+    accessible-value: root.v; accessible-value-minimum: 0; accessible-value-maximum: 1; accessible-value-step: root.step;
+    accessible-action-increment => { root.set(root.v + root.step); }
+    accessible-action-decrement => { root.set(root.v - root.step); }
+    Rectangle { x: 0px; y: parent.height * (1 - v); width: parent.width; height: parent.height * v; background: Theme.white; }
+    Icon { x: 18px; y: parent.height - 46px; size: 28px; d: d; tint: v * parent.height > 30px ? Theme.tile : Theme.mute; }
+    // keyboard focus ring (inside the clip, so it is drawn as an inset border)
+    Rectangle { border-radius: root.border-radius; border-width: 3px; border-color: Theme.accent.with-alpha(0.65); background: transparent;
+        opacity: root.kbd && root.enabled ? 1 : 0; animate opacity { duration: 90ms; easing: ease-out; } }
+    fs := FocusScope {
+        enabled: root.enabled; focus-on-click: false;
+        focus-gained(reason) => { root.kbd = reason == FocusReason.tab-navigation; }
+        focus-lost => { root.kbd = false; }
+        key-pressed(e) => {
+            if (e.text == Key.UpArrow || e.text == Key.RightArrow) { root.set(root.v + root.step); return accept; }
+            if (e.text == Key.DownArrow || e.text == Key.LeftArrow) { root.set(root.v - root.step); return accept; }
+            if (e.text == Key.PageUp) { root.set(root.v + 10 * root.step); return accept; }
+            if (e.text == Key.PageDown) { root.set(root.v - 10 * root.step); return accept; }
+            if (e.text == Key.Home) { root.set(0); return accept; }
+            if (e.text == Key.End) { root.set(1); return accept; }
+            return reject;
+        }
+    }
+    TouchArea {
+        enabled: root.enabled;
+        pointer-event(e) => { if (e.kind == PointerEventKind.down) { root.set(1 - self.mouse-y / self.height); } }
+        moved => { if (self.pressed) { root.set(1 - self.mouse-y / self.height); } }
+    }
+}

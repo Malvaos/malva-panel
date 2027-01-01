@@ -1,0 +1,110 @@
+// color-well.slint — Malva OS ColorWell swatch button with an anchored popover swatch grid.
+// The readout ("R:184, G:79, B:159") is derived from the selected colour, so a custom `palette` needs no extra data
+// (pass `rgb-labels` only to override it). The grid grows with the palette (five swatches per row).
+// Click the well, or Tab to it: Space / Return / ↓ opens, ← → ↑ ↓ move, ⏎ / Space picks, Esc closes (also when the focus leaves).
+import { Theme } from "global.slint";
+import { Icon, Icons } from "icons.slint";
+import { FocusRing } from "focus-ring.slint";
+
+export component ColorWell inherits Rectangle {
+    in property <[color]> palette: [#B84F9F, #8C3274, #DC73C2, #DEC3E0, #E6DAE8, #D6414F, #FF7A85, #F2A33A, #3F8A1E, #7FD35A];
+    in property <[string]> rgb-labels: [];
+    in-out property <int> selected: 0;
+    in-out property <bool> open: false;
+    in property <bool> enabled: true;
+    out property <color> current-color: root.palette[root.selected];
+    out property <string> current-rgb: root.rgb-labels.length > root.selected ? root.rgb-labels[root.selected] : "R:\{root.current-color.red}, G:\{root.current-color.green}, B:\{root.current-color.blue}";
+    callback picked(int);
+
+    property <int> hot: 0;
+    property <bool> kbd: false;
+    property <bool> focused: fs.has-focus;
+    property <int> rows: max(1, Math.ceil(palette.length / 5));
+    property <length> popup-h: 10px + (rows - 1) * 29px + 24px + 11px;      // 74 px for two rows
+    function choose(i: int) { if (i >= 0 && i < palette.length) { root.selected = i; root.hot = i; root.picked(i); } }
+    changed focused => { if (!focused) { open = false; } }
+    changed open => { if (open) { hot = max(0, min(palette.length - 1, selected)); } }
+
+    width: 304px; height: 152px;
+    opacity: root.enabled ? 1 : 0.5;
+    accessible-role: button; accessible-label: "Color well"; accessible-value: root.current-rgb; accessible-expanded: root.open; accessible-enabled: root.enabled;
+    accessible-action-default => { root.open = !root.open; }
+
+    Text {
+        x: 4px; y: 22px; width: 108px; height: 20px;
+        text: root.current-rgb;
+        font-size: Theme.font-micro;
+        color: Theme.mute;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    Rectangle { x: 112px; y: 32px; width: 22px; height: 1px; background: Theme.faint; }
+
+    well := Rectangle {
+        x: 136px; y: 4px; width: 80px; height: 56px; border-radius: Theme.radius-xl;
+        background: root.current-color;
+        border-width: 2px; border-color: Theme.white.with-alpha(0.35);
+        animate background { duration: Theme.duration-fast; }
+        Rectangle {
+            x: 42px; y: 15px; width: 26px; height: 26px; border-radius: 13px;
+            background: #00000044;
+            Icon { x: 5px; y: 5px; size: 16px; d: Icons.chevron-small; tint: Theme.white; transform-rotation: root.open ? 180deg : 0deg; animate transform-rotation { duration: Theme.duration-slow; easing: Theme.ease-spring; } }
+        }
+        FocusRing { shown: root.kbd && root.enabled; corner: Theme.radius-xl; }
+        TouchArea { enabled: root.enabled; mouse-cursor: MouseCursor.pointer; clicked => { root.open = !root.open; fs.focus(); } }
+    }
+    fs := FocusScope {
+        enabled: root.enabled; focus-on-click: false;
+        focus-gained(reason) => { root.kbd = reason == FocusReason.tab-navigation; }
+        focus-lost => { root.kbd = false; }
+        key-pressed(e) => {
+            if (!root.open) {
+                if (e.text == " " || e.text == Key.Return || e.text == Key.DownArrow) { root.open = true; return accept; }
+                return reject;
+            }
+            if (e.text == Key.Escape) { root.open = false; return accept; }
+            if (e.text == Key.LeftArrow) { root.hot = max(0, hot - 1); return accept; }
+            if (e.text == Key.RightArrow) { root.hot = min(palette.length - 1, hot + 1); return accept; }
+            if (e.text == Key.UpArrow) { root.hot = hot >= 5 ? hot - 5 : hot; return accept; }
+            if (e.text == Key.DownArrow) { root.hot = hot + 5 < palette.length ? hot + 5 : hot; return accept; }
+            if (e.text == " " || e.text == Key.Return) { root.choose(hot); return accept; }
+            return reject;
+        }
+    }
+
+    // the popover: it springs out of the well, and is hidden (and inert) while closed
+    Rectangle {
+        x: 42px; y: 70px; width: 220px; height: popup-h;
+        visible: root.open || self.transform-scale > 0.01;
+        transform-scale: root.open ? 1 : 0; transform-origin: { x: 106px, y: -6px };
+        animate transform-scale { duration: Theme.duration-slow; easing: Theme.ease-spring; }
+        Rectangle {
+            width: 220px; height: popup-h; border-radius: Theme.radius-2xl; background: Theme.surface-hi;
+            drop-shadow-blur: 18px; drop-shadow-color: Theme.shadow; drop-shadow-offset-y: 6px;
+        }
+        Rectangle {
+            x: 141px; y: -6px; width: 16px; height: 16px;
+            transform-rotation: 45deg; border-radius: 3px; background: Theme.surface-hi;
+        }
+        TouchArea { enabled: root.open; }      // taps between the swatches must not fall through to what is behind the popover
+        for c[i] in root.palette: Rectangle {
+            property <int> gx: mod(i, 5);
+            property <int> gy: Math.floor(i / 5);
+            x: 12px + gx * 40px;
+            y: 10px + gy * 29px;
+            width: 32px; height: 24px; border-radius: Theme.radius-sm;
+            background: c;
+            border-width: root.selected == i ? 2px : 0px;
+            border-color: Theme.white;
+            // keyboard cursor
+            Rectangle { x: -3px; y: -3px; width: parent.width + 6px; height: parent.height + 6px; border-radius: Theme.radius-sm + 3px; border-width: 2px; border-color: Theme.accent.with-alpha(0.8); background: transparent;
+                visible: root.kbd && root.open && root.hot == i; }
+            TouchArea {
+                enabled: root.open; mouse-cursor: MouseCursor.pointer;
+                accessible-role: button; accessible-label: "R:\{c.red}, G:\{c.green}, B:\{c.blue}"; accessible-checkable: true; accessible-checked: root.selected == i;
+                accessible-action-default => { root.choose(i); }
+                clicked => { root.choose(i); fs.focus(); }
+            }
+        }
+    }
+}

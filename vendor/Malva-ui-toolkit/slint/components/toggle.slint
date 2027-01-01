@@ -1,0 +1,10 @@
+// slint/components/toggle.slint
+export { Switch } from "../../ui/switch.slint";
+export { Checkbox, RadioButton } from "../../ui/checkbox.slint";
+import { MalvaCheckbox } from "../../ui/malva-checkbox.slint";
+import { MalvaRadio, MalvaRadioGroup } from "../../ui/malva-radio.slint";
+export { MalvaCheckbox, MalvaRadio, MalvaRadioGroup }
+// short names, as thin wrapper components (re-exporting one component under two names crashes the Slint 1.18 compiler)
+export component DesktopCheckbox inherits MalvaCheckbox { }
+export component Radio inherits MalvaRadio { }
+export component RadioGroup inherits MalvaRadioGroup { }

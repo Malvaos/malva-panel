@@ -1,0 +1,7 @@
+// apple-radio.slint — compatibility aliases for MalvaRadio and MalvaRadioGroup (the canonical names are the Malva ones).
+// AppleRadio / AppleRadioGroup are thin wrapper components: re-exporting one component under two names makes the Slint 1.18
+// compiler panic when this file is compiled on its own.
+import { MalvaRadio, MalvaRadioGroup } from "malva-radio.slint";
+export { MalvaRadio, MalvaRadioGroup }
+export component AppleRadio inherits MalvaRadio { }
+export component AppleRadioGroup inherits MalvaRadioGroup { }

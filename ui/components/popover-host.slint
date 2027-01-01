@@ -1,0 +1,112 @@
+import { Theme, ListItem, Entry } from "@malva/malva.slint";
+import { SystemMenu } from "system-menu.slint";
+import { RecentMenu } from "recent-menu.slint";
+import { ConfirmPopover } from "confirm-popover.slint";
+import { ClipboardPopover } from "clipboard-popover.slint";
+import { LanguagePopover } from "language-popover.slint";
+import { PermissionPopover } from "permission-popover.slint";
+import { AccessibilityPopover } from "accessibility-popover.slint";
+import { ControlCenterPopover } from "control-center-popover.slint";
+import { NotificationPanel } from "notification-panel.slint";
+import { Notice, Permission } from "../types.slint";
+
+// Whichever popover `open` names, with `pad` of room around it for its shadow. The popover window is exactly this big
+// (`win-w` x `win-h`); the Rust side sizes and places the window from them. Everything it shows comes in as a property.
+export component PopoverHost inherits Rectangle {
+    in property <string> open;
+    in property <length> pad: 28px;
+    out property <length> win-w: lay.preferred-width;
+    out property <length> win-h: lay.preferred-height;
+
+    // the Malva menu, its Recent Items and the question before restarting or shutting down
+    in property <[Entry]> recent-entries;
+    in property <string> confirm-title;
+    in property <string> confirm-message;
+    in property <string> confirm-label;
+    in property <bool> confirm-danger: true;
+    callback system-action(int);
+    callback recent-picked(int);
+    callback confirmed();
+    callback cancelled();
+    // clipboard
+    in property <[ListItem]> clips;
+    in-out property <string> clip-query;
+    in property <bool> clips-filtered;
+    callback clip-picked(int);
+    callback clip-clear();
+    callback clip-search(string);
+    // input language
+    in property <[Entry]> lang-entries;
+    in property <int> lang-index;
+    callback lang-picked(int);
+    // privacy
+    in property <[Permission]> perms;
+    // accessibility
+    in-out property <bool> reduce-motion;
+    in-out property <bool> high-contrast;
+    in-out property <bool> reduce-transparency: true;
+    in-out property <float> text-size: 0.5;
+    callback a11y-changed();
+    // control centre
+    in-out property <float> brightness: 0.7;
+    in-out property <float> volume: 0.4;
+    in-out property <bool> dnd;
+    in-out property <bool> airplane;
+    in-out property <bool> wifi: true;
+    in-out property <bool> bluetooth: true;
+    in-out property <bool> cellular;
+    in property <bool> wifi-present: true;
+    in property <bool> bluetooth-present: true;
+    in property <bool> cellular-present;
+    in property <bool> has-brightness: true;
+    in property <bool> has-battery: true;
+    in property <float> battery-level: 0.86;
+    in property <string> battery-text: "86%";
+    in property <bool> battery-low;
+    in property <bool> has-media: true;
+    in property <string> media-title: "Dusk Garden";
+    in property <string> media-artist: "Malva Ensemble";
+    in property <bool> media-playing: true;
+    callback radio(string);
+    callback brightness-edited(float);
+    callback volume-edited(float);
+    callback media(string);
+    callback dnd-changed(bool);
+    callback dark-changed(bool);
+    // notifications and the widgets under them
+    in property <[Notice]> notices;
+    in property <int> older;
+    in property <string> cal-weekday: "MONDAY";
+    in property <string> cal-day: "30";
+    in property <string> cal-title: "Design review";
+    in property <string> cal-detail: "9:30 - 10:30";
+    in property <bool> has-weather;
+    in property <string> w-place;
+    in property <string> w-temperature;
+    in property <string> w-condition;
+    in property <string> w-range;
+    in property <string> w-icon: "weather";
+    callback notice-dismiss(int);
+    callback notice-open(int);
+    callback notices-clear();
+    callback closed();
+
+    lay := VerticalLayout { padding: root.pad; alignment: start;
+        if root.open == "system": SystemMenu { action(a) => { root.system-action(a); } closed => { root.closed(); } }
+        if root.open == "recent": RecentMenu { entries: root.recent-entries; picked(i) => { root.recent-picked(i); } closed => { root.closed(); } }
+        if root.open == "confirm": ConfirmPopover { title: root.confirm-title; message: root.confirm-message; confirm: root.confirm-label; danger: root.confirm-danger;
+            confirmed => { root.confirmed(); } cancelled => { root.cancelled(); } }
+        if root.open == "clip": ClipboardPopover { items: root.clips; query <=> root.clip-query; filtered: root.clips-filtered; clear => { root.clip-clear(); } picked(i) => { root.clip-picked(i); } search(t) => { root.clip-search(t); } }
+        if root.open == "lang": LanguagePopover { entries: root.lang-entries; current-index: root.lang-index; picked(i) => { root.lang-picked(i); } closed => { root.closed(); } }
+        if root.open == "perm": PermissionPopover { items: root.perms; }
+        if root.open == "a11y": AccessibilityPopover { reduce-motion <=> root.reduce-motion; high-contrast <=> root.high-contrast; reduce-transparency <=> root.reduce-transparency; text-size <=> root.text-size; changed => { root.a11y-changed(); } }
+        if root.open == "cc": ControlCenterPopover { brightness <=> root.brightness; volume <=> root.volume; dnd <=> root.dnd; airplane <=> root.airplane; wifi <=> root.wifi; bluetooth <=> root.bluetooth; cellular <=> root.cellular;
+            wifi-present: root.wifi-present; bluetooth-present: root.bluetooth-present; cellular-present: root.cellular-present; has-brightness: root.has-brightness; has-battery: root.has-battery;
+            battery-level: root.battery-level; battery-text: root.battery-text; battery-low: root.battery-low; has-media: root.has-media; media-title: root.media-title; media-artist: root.media-artist; media-playing: root.media-playing;
+            radio(n) => { root.radio(n); } brightness-edited(v) => { root.brightness-edited(v); } volume-edited(v) => { root.volume-edited(v); } media(a) => { root.media(a); }
+            dnd-changed(v) => { root.dnd-changed(v); } dark-changed(v) => { root.dark-changed(v); } }
+        if root.open == "notif": NotificationPanel { notices: root.notices; older: root.older; dnd <=> root.dnd; cal-weekday: root.cal-weekday; cal-day: root.cal-day; cal-title: root.cal-title; cal-detail: root.cal-detail;
+            has-weather: root.has-weather; w-place: root.w-place; w-temperature: root.w-temperature; w-condition: root.w-condition; w-range: root.w-range; w-icon: root.w-icon;
+            dismiss(id) => { root.notice-dismiss(id); } open-notice(id) => { root.notice-open(id); } clear => { root.notices-clear(); } dnd-changed(v) => { root.dnd-changed(v); } }
+    }
+}

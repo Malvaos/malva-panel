@@ -1,0 +1,80 @@
+// A specimen window for malva-checkbox.slint: every state in light and dark, the three sizes, and a working "Select all".
+//     slint-viewer ui/demo-checkbox.slint        (or `slint::slint!` / `slint_build::compile` in a Rust project)
+import { MalvaCheckbox } from "malva-checkbox.slint";
+import { MalvaControlSize } from "malva-style.slint";
+
+component Panel inherits Rectangle {
+    in property <bool> dark;
+    in property <string> title;
+    property <bool> a: true;
+    property <bool> b: false;
+    property <bool> c: true;
+    horizontal-stretch: 1; max-width: 10000px;
+    background: root.dark ? #1E1E1F : #F5F5F7;
+    border-radius: 10px;
+
+    VerticalLayout {
+        padding: 22px;
+        spacing: 11px;
+        alignment: start;
+        Text {
+            text: root.title;
+            font-family: "Inter";
+            font-size: 13px;
+            font-weight: 600;
+            color: root.dark ? #FFFFFFD9 : #000000D9;
+        }
+        MalvaCheckbox { text: "Unchecked"; dark: root.dark; }
+        MalvaCheckbox { text: "Checked"; checked: true; dark: root.dark; }
+        MalvaCheckbox { text: "Mixed"; indeterminate: true; dark: root.dark; }
+        MalvaCheckbox { text: "Pressed"; force-pressed: true; dark: root.dark; }
+        MalvaCheckbox { text: "Pressed, checked"; checked: true; force-pressed: true; dark: root.dark; }
+        MalvaCheckbox { text: "Keyboard focus"; checked: true; force-focus: true; dark: root.dark; }
+        MalvaCheckbox { text: "Disabled"; enabled: false; dark: root.dark; }
+        MalvaCheckbox { text: "Disabled, checked"; enabled: false; checked: true; dark: root.dark; }
+        MalvaCheckbox { text: "Window inactive, checked"; window-active: false; checked: true; dark: root.dark; }
+        MalvaCheckbox { text: "Small"; control-size: MalvaControlSize.small; checked: true; dark: root.dark; }
+        MalvaCheckbox { text: "Mini"; control-size: MalvaControlSize.mini; checked: true; dark: root.dark; }
+        // A parent whose state follows its children.
+        MalvaCheckbox {
+            text: "Select all";
+            dark: root.dark;
+            auto-toggle: false;
+            checked: root.a && root.b && root.c;
+            indeterminate: (root.a || root.b || root.c) && !(root.a && root.b && root.c);
+            toggled(v) => {
+                root.a = v;
+                root.b = v;
+                root.c = v;
+            }
+        }
+        HorizontalLayout {
+            padding-left: 18px;
+            MalvaCheckbox { text: "Wi-Fi"; dark: root.dark; checked <=> root.a; }
+        }
+        HorizontalLayout {
+            padding-left: 18px;
+            MalvaCheckbox { text: "Bluetooth"; dark: root.dark; checked <=> root.b; }
+        }
+        HorizontalLayout {
+            padding-left: 18px;
+            MalvaCheckbox { text: "MalvaDrop"; dark: root.dark; checked <=> root.c; }
+        }
+    }
+}
+
+export component Demo inherits Window {
+    title: "Malva checkbox";
+    width: 560px;
+    height: 600px;
+    preferred-width: 560px;
+    preferred-height: 600px;
+    background: #29292B;
+
+    HorizontalLayout {
+        padding: 16px;
+        spacing: 16px;
+        Panel { title: "Light"; dark: false; }
+        Panel { title: "Dark"; dark: true; }
+    }
+}

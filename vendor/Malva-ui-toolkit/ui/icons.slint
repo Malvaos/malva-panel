@@ -1,0 +1,48 @@
+// icons.slint — glyph path library (24-unit grid, stroked) and the Icon element that draws them.
+import { Theme } from "global.slint";
+
+export global Icons {
+    out property <string> backspace: "M 9 7 H 19 A 1.5 1.5 0 0 1 20.5 8.5 V 15.5 A 1.5 1.5 0 0 1 19 17 H 9 L 4 12 Z M 11.5 9.5 L 16.5 14.5 M 16.5 9.5 L 11.5 14.5";
+    out property <string> photo: "M 4 6 H 20 A 2 2 0 0 1 22 8 V 16 A 2 2 0 0 1 20 18 H 4 A 2 2 0 0 1 2 16 V 8 A 2 2 0 0 1 4 6 Z M 8.5 10 A 1.5 1.5 0 1 0 8.5 13 A 1.5 1.5 0 1 0 8.5 10 Z M 3 16 L 8.5 11.5 L 12.5 15 L 16 12 L 21 16";
+    out property <string> document: "M 6 3 H 14 L 19 8 V 20 A 1 1 0 0 1 18 21 H 6 A 1 1 0 0 1 5 20 V 4 A 1 1 0 0 1 6 3 Z M 14 3 V 8 H 19";
+    out property <string> drive: "M 4 7 H 20 L 22 14 V 18 A 1 1 0 0 1 21 19 H 3 A 1 1 0 0 1 2 18 V 14 Z M 2 14 H 22 M 6 16.5 H 8";
+    out property <string> compose: "M 11 4 H 6 A 2 2 0 0 0 4 6 V 18 A 2 2 0 0 0 6 20 H 18 A 2 2 0 0 0 20 18 V 13 M 17.5 3.5 L 20.5 6.5 L 12 15 H 9 V 12 Z";
+    out property <string> check: "M 6.5 12.5 L 10.5 16.5 L 17.5 8";
+    out property <string> chevron-down: "M 5 9 L 12 16 L 19 9";
+    out property <string> chevron-small: "M 6 9 L 12 15 L 18 9";
+    out property <string> chevron-right: "M 9 5 L 16 12 L 9 19";
+    out property <string> updown: "M 7 10 L 12 5 L 17 10 M 7 14 L 12 19 L 17 14";
+    out property <string> close: "M 6 6 L 18 18 M 18 6 L 6 18";
+    out property <string> search: "M 11 4 A 7 7 0 1 1 11 18 A 7 7 0 1 1 11 4 Z M 16.5 16.5 L 21 21";
+    out property <string> person: "M 12 4 A 4 4 0 1 1 12 12 A 4 4 0 1 1 12 4 Z M 5 20 C 5 15.5 8.5 14.5 12 14.5 C 15.5 14.5 19 15.5 19 20";
+    out property <string> home: "M 4 11 L 12 4 L 20 11 M 6 10 V 20 H 18 V 10";
+    out property <string> star: "M12 3 L14.5 9 L21 9.6 L16 14 L17.5 20.5 L12 17 L6.5 20.5 L8 14 L3 9.6 L9.5 9 Z";
+    out property <string> star-solid: "M12 2.5 L14.9 8.6 L21.6 9.5 L16.7 14.2 L17.9 20.9 L12 17.7 L6.1 20.9 L7.3 14.2 L2.4 9.5 L9.1 8.6 Z";
+    out property <string> win-close: "M 8 8 L 16 16 M 16 8 L 8 16";
+    out property <string> win-minimize: "M 7 12 H 17";
+    out property <string> win-zoom: "M 12 7 V 17 M 7 12 H 17";
+    out property <string> bell: "M 6 17 V 11 A 6 6 0 0 1 18 11 V 17 L 19.5 18.5 H 4.5 Z M 10 21 H 14";
+    out property <string> sidebar: "M 4.5 6 H 19.5 A 1.5 1.5 0 0 1 21 7.5 V 16.5 A 1.5 1.5 0 0 1 19.5 18 H 4.5 A 1.5 1.5 0 0 1 3 16.5 V 7.5 A 1.5 1.5 0 0 1 4.5 6 Z M 9.5 6 V 18";
+    out property <string> clock: "M 12 3 A 9 9 0 1 1 12 21 A 9 9 0 1 1 12 3 Z M 12 7 V 12 L 15.5 14";
+    out property <string> people: "M 9 11 A 3 3 0 1 1 9 5 A 3 3 0 1 1 9 11 Z M 3 20 C 3 16 6 14 9 14 C 12 14 15 16 15 20 M 16 5.5 A 3 3 0 0 1 16 10.5 M 17 14.2 C 19.5 14.8 21 16.8 21 20";
+    out property <string> folder: "M 3 7 A 2 2 0 0 1 5 5 H 9.5 L 11.5 7.5 H 19 A 2 2 0 0 1 21 9.5 V 17 A 2 2 0 0 1 19 19 H 5 A 2 2 0 0 1 3 17 Z";
+    out property <string> code: "M 8 8 L 4 12 L 8 16 M 16 8 L 20 12 L 16 16 M 13.5 6 L 10.5 18";
+    out property <string> airplane: "M 21 16 V 14 L 13 9 V 3.5 A 1.5 1.5 0 0 0 10 3.5 V 9 L 2 14 V 16 L 10 13.5 V 19 L 8 20.5 V 22 L 11.5 21 L 15 22 V 20.5 L 13 19 V 13.5 Z";
+    out property <string> wifi: "M 1.4 8.4 A 15 15 0 0 1 22.6 8.4 M 4.9 11.9 A 10 10 0 0 1 19.1 11.9 M 8.5 15.5 A 5 5 0 0 1 15.5 15.5 M 12 19 L 12 19.01";
+    out property <string> bluetooth: "M 7 7 L 17 17 L 12 21.5 V 2.5 L 17 7 L 7 17";
+    out property <string> cellular: "M 5 18 V 15 M 10 18 V 11 M 15 18 V 7 M 20 18 V 3";
+    out property <string> sun: "M 12 7.5 A 4.5 4.5 0 1 1 12 16.5 A 4.5 4.5 0 1 1 12 7.5 Z M 12 2 V 4 M 12 20 V 22 M 2 12 H 4 M 20 12 H 22 M 5 5 L 6.4 6.4 M 17.6 17.6 L 19 19 M 19 5 L 17.6 6.4 M 6.4 17.6 L 5 19";
+    out property <string> speaker: "M 4 10 H 8 L 13 5.5 V 18.5 L 8 14 H 4 Z M 16 9 A 4 4 0 0 1 16 15 M 18.5 6 A 8 8 0 0 1 18.5 18";
+    out property <string> dots: "M 5 12 H 5.01 M 12 12 H 12.01 M 19 12 H 19.01";
+}
+
+export component Icon inherits Rectangle {
+    in property <string> d;
+    in property <color> tint: Theme.ink;
+    in property <length> size: 24px;
+    in property <bool> solid: false;
+    width: size; height: size;
+    Rectangle { width: 24px; height: 24px; transform-scale: size / 24px;
+        Path { width: 24px; height: 24px; viewbox-width: 24; viewbox-height: 24; commands: d; stroke: tint; stroke-width: 2px;
+            stroke-line-cap: round; stroke-line-join: round; fill: solid ? tint : Theme.clear; } }
+}

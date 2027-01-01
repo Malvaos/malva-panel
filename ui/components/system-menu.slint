@@ -1,0 +1,25 @@
+import { MenuList, Entry, MenuNav } from "@malva/malva.slint";
+// The Malva menu (the Apple-menu pattern) built on the toolkit's MenuList.
+export component SystemMenu inherits MenuList {
+    callback action(int);
+    callback closed();
+    width: 260px;
+    entries: [
+        { text: "About This Computer", keys: "", kind: 0 }, { text: "", keys: "", kind: 1 },
+        { text: "System Settings...", keys: "", kind: 0 }, { text: "App Store...", keys: "", kind: 0 }, { text: "", keys: "", kind: 1 },
+        { text: "Recent Items", keys: "", kind: 2 }, { text: "Force Quit...", keys: "Ctrl+Alt+Esc", kind: 0 }, { text: "", keys: "", kind: 1 },
+        { text: "Sleep", keys: "", kind: 0 }, { text: "Restart...", keys: "", kind: 0 }, { text: "Shut Down...", keys: "", kind: 3 }, { text: "", keys: "", kind: 1 },
+        { text: "Lock Screen", keys: "Ctrl+Alt+L", kind: 0 }, { text: "Log Out...", keys: "Shift+Ctrl+Q", kind: 0 }
+    ];
+    pick(i) => { root.action(i); }
+    fs := FocusScope {
+        key-pressed(e) => {
+            if (e.text == Key.Escape) { root.closed(); return accept; }
+            if (e.text == Key.DownArrow) { root.hot = MenuNav.step(root.entries, root.hot, 1); return accept; }
+            if (e.text == Key.UpArrow) { root.hot = MenuNav.step(root.entries, root.hot < 0 ? root.entries.length : root.hot, -1); return accept; }
+            if (e.text == Key.Return) { if (root.hot >= 0) { root.action(root.hot); } return accept; }
+            reject
+        }
+    }
+    init => { fs.focus(); }
+}

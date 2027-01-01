@@ -1,0 +1,8 @@
+import { Theme } from "@malva/malva.slint";
+import { BarButton } from "bar-button.slint";
+// macOS shows an orange dot beside the glyph while the camera or microphone is in use.
+export component PermissionIndicator inherits BarButton {
+    in property <int> count;
+    glyph: "shield"; label: "Privacy indicators";
+    VerticalLayout { alignment: center; if root.count > 0 : Rectangle { width: 7px; height: 7px; border-radius: 3.5px; background: Theme.warning; } }
+}

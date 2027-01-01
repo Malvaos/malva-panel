@@ -1,0 +1,97 @@
+// tab-view.slint — TabView (capsule segmented bar astride a bordered pane) and the auxiliary HUD PanelWindow.
+// TabView takes any number of `tabs` (the pill sizes itself and shrinks to fit) and a content slot: put your own children in the
+// pane and set `placeholder: false`; by default the pane shows a sample title and skeleton bars. Click a tab, or Tab to the bar
+// and use ← → / Home / End. PanelWindow's close dot really closes it (`open` → false, `closed` fires); set `open: true` to show it again.
+import { Theme } from "global.slint";
+import { Icon, Icons } from "icons.slint";
+import { FocusRing } from "focus-ring.slint";
+import { Pressable } from "pressable.slint";
+
+export component TabView inherits Rectangle {
+    in property <[string]> tabs: ["View", "Sort", "Rules"];
+    in-out property <int> selected: 0;
+    in property <bool> placeholder: true;
+    in property <bool> enabled: true;
+    callback edited(int);
+    property <int> n: max(1, root.tabs.length);
+    property <length> tab-w: max(1px, min(50px, (root.width - 23px) / n - 1px));
+    property <length> pill-w: n * (tab-w + 1px) + 3px;
+    property <bool> kbd: false;
+    function select(i: int) { if (root.enabled && i >= 0 && i < root.tabs.length) { root.selected = i; root.edited(i); } }
+    width: 176px; height: 148px;
+    opacity: root.enabled ? 1 : 0.5;
+
+    // Bordered content pane
+    Rectangle {
+        x: 0px; y: 15px; width: parent.width; height: parent.height - 15px; border-radius: Theme.radius-2xl;
+        background: Theme.surface; border-width: 1px; border-color: Theme.line;
+        accessible-role: tab-panel; accessible-label: root.selected >= 0 && root.selected < root.tabs.length ? root.tabs[root.selected] : "";
+        Text { visible: root.placeholder; x: 16px; y: 26px; width: parent.width - 32px; text: "\{root.selected >= 0 && root.selected < root.tabs.length ? root.tabs[root.selected] : ""} Options"; font-size: Theme.font-body; font-weight: Theme.weight-semibold; color: Theme.ink; overflow: elide; }
+        for r in 3: Rectangle {
+            visible: root.placeholder;
+            x: 16px; y: 54px + r * 20px; width: max(0px, parent.width - 40px - r * 24px); height: 8px;
+            border-radius: 4px; background: r == 0 ? Theme.accent : Theme.surface-hi;
+        }
+        @children
+    }
+
+    // Pill tab switcher sitting astride the top border
+    Rectangle {
+        x: (parent.width - pill-w) / 2; y: 2px; width: pill-w; height: 26px; border-radius: 13px;
+        background: Theme.recede; border-width: 1px; border-color: Theme.line;
+        accessible-role: tab-list; accessible-enabled: root.enabled;
+        // Vertical separators between neighbouring tabs that are both unselected
+        for i in max(0, root.n - 1): Rectangle { visible: root.selected != i && root.selected != i + 1; x: 2px + i * (tab-w + 1px) + tab-w; y: 7px; width: 1px; height: 12px; background: Theme.line; }
+        for t[i] in root.tabs: Rectangle {
+            x: 2px + i * (tab-w + 1px); y: 2px; width: tab-w; height: 22px; border-radius: 11px;
+            background: root.selected == i ? Theme.surface-top : Theme.clear;
+            Text { x: 3px; width: parent.width - 6px; text: t; font-size: Theme.font-micro; font-weight: root.selected == i ? 600 : 400; color: Theme.ink; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
+            TouchArea { enabled: root.enabled; mouse-cursor: MouseCursor.pointer; accessible-role: tab; accessible-label: t; accessible-checkable: true; accessible-checked: root.selected == i;
+                accessible-action-default => { root.select(i); } clicked => { root.select(i); fs.focus(); } }
+        }
+        FocusRing { shown: root.kbd && root.enabled; corner: 13px; }
+    }
+    fs := FocusScope {
+        enabled: root.enabled; focus-on-click: false;
+        focus-gained(reason) => { root.kbd = reason == FocusReason.tab-navigation; }
+        focus-lost => { root.kbd = false; }
+        key-pressed(e) => {
+            if (e.text == Key.LeftArrow) { root.select(root.selected - 1); return accept; }
+            if (e.text == Key.RightArrow) { root.select(root.selected + 1); return accept; }
+            if (e.text == Key.Home) { root.select(0); return accept; }
+            if (e.text == Key.End) { root.select(root.tabs.length - 1); return accept; }
+            return reject;
+        }
+    }
+}
+
+export component PanelWindow inherits Rectangle {
+    in property <string> title: "Inspector";
+    in-out property <bool> open: true;
+    in property <bool> placeholder: true;
+    callback closed();
+    width: 118px; height: 133px; border-radius: Theme.radius-xl;
+    background: Theme.surface; border-width: 1px; border-color: Theme.line;
+    drop-shadow-blur: 16px; drop-shadow-color: Theme.shadow; drop-shadow-offset-y: 6px;
+    // closing fades and shrinks the panel away; while closed it is hidden and receives no input
+    opacity: root.open ? 1 : 0; transform-scale: root.open ? 1 : 0.92;
+    visible: root.open || self.opacity > 0.01;
+    animate opacity, transform-scale { duration: Theme.duration-base; easing: ease-out; }
+    accessible-role: groupbox; accessible-label: root.title;
+
+    // Title bar with crisp light close circle + dark X glyph
+    Rectangle {
+        x: 8px; y: 7px; width: 12px; height: 12px; border-radius: 6px; background: Theme.mute;
+        Icon { x: 1px; y: 1px; size: 10px; d: Icons.win-close; tint: Theme.page; }
+        Pressable { enabled: root.open; ring-corner: 6px; accessible-label: "Close \{root.title}"; clicked => { root.open = false; root.closed(); } }
+    }
+    Text { x: 24px; y: 5px; width: parent.width - 48px; text: root.title; font-size: Theme.font-micro; font-weight: Theme.weight-semibold; color: Theme.mute; horizontal-alignment: center; overflow: elide; }
+    Rectangle { x: 0px; y: 25px; width: parent.width; height: 1px; background: Theme.line; }
+
+    for r in 4: Rectangle {
+        visible: root.placeholder;
+        x: 12px; y: 39px + r * 20px; width: max(0px, parent.width - 24px - mod(r * 19, 32) * 1px); height: 8px;
+        border-radius: 4px; background: Theme.surface-hi;
+    }
+    Rectangle { x: 0px; y: 26px; width: parent.width; height: parent.height - 26px; @children }
+}

@@ -1,0 +1,104 @@
+// digit-entry.slint — five-digit passcode entry with an interactive number bar.
+// Type digits on the keyboard (or tap the bar); Backspace deletes; ← → move the highlight on the bar and Space / Return presses it.
+// `secure` shows dots instead of the digits; `reset()` clears the entry; `submitted` fires when the fifth digit is in.
+import { Theme } from "global.slint";
+import { Icon, Icons } from "icons.slint";
+import { Pressable } from "pressable.slint";
+
+export component DigitEntry inherits Rectangle {
+    in-out property <[string]> digits: ["4", "8", "2", "", ""];
+    in-out property <int> cursor: 3;
+    in-out property <int> focused-key: 0;
+    in property <bool> secure: false;
+    in property <bool> enabled: true;
+    in property <string> title: "Enter Passcode";
+    in property <string> subtitle: "Enter your five-digit passcode.";
+    out property <string> code: "\{digits[0]}\{digits[1]}\{digits[2]}\{digits[3]}\{digits[4]}";
+    callback submitted(string);
+    property <bool> kbd: false;
+
+    function press-digit(d: string) {
+        if (!root.enabled) { return; }
+        if (root.cursor == 0) { root.digits = [d, root.digits[1], root.digits[2], root.digits[3], root.digits[4]]; root.cursor = 1; }
+        else if (root.cursor == 1) { root.digits = [root.digits[0], d, root.digits[2], root.digits[3], root.digits[4]]; root.cursor = 2; }
+        else if (root.cursor == 2) { root.digits = [root.digits[0], root.digits[1], d, root.digits[3], root.digits[4]]; root.cursor = 3; }
+        else if (root.cursor == 3) { root.digits = [root.digits[0], root.digits[1], root.digits[2], d, root.digits[4]]; root.cursor = 4; }
+        else if (root.cursor == 4) { root.digits = [root.digits[0], root.digits[1], root.digits[2], root.digits[3], d]; root.cursor = 5; root.submitted(root.code); }
+    }
+    function backspace() {
+        if (!root.enabled) { return; }
+        if (root.cursor > 0) {
+            root.cursor -= 1;
+            if (root.cursor == 0) { root.digits = ["", root.digits[1], root.digits[2], root.digits[3], root.digits[4]]; }
+            else if (root.cursor == 1) { root.digits = [root.digits[0], "", root.digits[2], root.digits[3], root.digits[4]]; }
+            else if (root.cursor == 2) { root.digits = [root.digits[0], root.digits[1], "", root.digits[3], root.digits[4]]; }
+            else if (root.cursor == 3) { root.digits = [root.digits[0], root.digits[1], root.digits[2], "", root.digits[4]]; }
+            else if (root.cursor == 4) { root.digits = [root.digits[0], root.digits[1], root.digits[2], root.digits[3], ""]; }
+        }
+    }
+    public function reset() { root.digits = ["", "", "", "", ""]; root.cursor = 0; }
+    function press-key(i: int) { root.focused-key = i; if (i == 10) { root.backspace(); } else { root.press-digit(["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"][i]); } }
+
+    width: 304px; height: 152px;
+    opacity: root.enabled ? 1 : 0.5;
+    accessible-role: groupbox; accessible-label: root.title; accessible-description: root.subtitle; accessible-enabled: root.enabled;
+
+    Text { x: 0px; y: 2px; width: parent.width; text: root.title; font-size: Theme.font-headline; font-weight: Theme.weight-semibold; color: Theme.ink; horizontal-alignment: center; overflow: elide; }
+    Text { x: 0px; y: 22px; width: parent.width; text: root.subtitle; font-size: Theme.font-caption; color: Theme.mute; horizontal-alignment: center; overflow: elide; }
+
+    for val[i] in root.digits: Rectangle {
+        x: 46px + i * 44px; y: 46px; width: 36px; height: 50px;
+        border-radius: Theme.radius-md;
+        background: Theme.surface;
+        border-width: root.cursor == i ? 2px : 1px;
+        border-color: root.cursor == i ? Theme.accent : Theme.surface-hi;
+        Text {
+            text: root.secure && val != "" ? "•" : val;
+            font-size: Theme.font-title;
+            font-weight: Theme.weight-semibold;
+            color: Theme.ink;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+
+    // typing: digits and Backspace anywhere, ← → / Space / Return on the number bar
+    fs := FocusScope {
+        enabled: root.enabled;
+        focus-gained(reason) => { root.kbd = reason == FocusReason.tab-navigation; }
+        focus-lost => { root.kbd = false; }
+        key-pressed(e) => {
+            if (e.text == "0" || e.text == "1" || e.text == "2" || e.text == "3" || e.text == "4" || e.text == "5" || e.text == "6" || e.text == "7" || e.text == "8" || e.text == "9") { root.press-digit(e.text); return accept; }
+            if (e.text == Key.Backspace || e.text == Key.Delete) { root.backspace(); return accept; }
+            if (e.text == Key.LeftArrow) { root.focused-key = max(0, root.focused-key - 1); root.kbd = true; return accept; }
+            if (e.text == Key.RightArrow) { root.focused-key = min(10, root.focused-key + 1); root.kbd = true; return accept; }
+            if (e.text == " " || e.text == Key.Return) { root.press-key(root.focused-key); return accept; }
+            return reject;
+        }
+    }
+
+    for k[i] in ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "del"]: Rectangle {
+        // the highlight shows the key under the keyboard cursor while the entry has focus (never a stray "pressed" look at rest)
+        property <bool> lit: (root.kbd && root.focused-key == i) || hit.pressed;
+        x: 34px + i * 21.5px; y: 112px; width: 20px; height: 26px;
+        border-radius: Theme.radius-xs;
+        background: lit ? Theme.white : Theme.clear;
+        if i < 10: Text {
+            text: k;
+            font-size: Theme.font-footnote;
+            font-weight: lit ? Theme.weight-bold : Theme.weight-medium;
+            color: lit ? Theme.page : Theme.ink;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+        if i == 10: Icon {
+            x: 2px; y: 5px; size: 16px;
+            d: Icons.backspace;
+            tint: lit ? Theme.page : Theme.ink;
+        }
+        hit := Pressable {
+            keyboard: false; enabled: root.enabled; ring-corner: Theme.radius-xs; accessible-label: i == 10 ? "Delete" : k;
+            clicked => { fs.focus(); root.press-key(i); }
+        }
+    }
+}

@@ -1,0 +1,81 @@
+// image-well.slint — ImageView card and recessed drag-and-drop ImageWell container.
+// Both show your `source` image when you give one and fall back to the landscape placeholder otherwise. The ImageWell accepts
+// drops (`dropped(event)` hands you the DropEvent — its data transfer holds the dropped file or text, for you to load in Rust / C++), toggles `populated` when clicked or
+// activated from the keyboard (Tab, then Space / Return), lights its border while something is dragged over it, and can be disabled.
+import { Theme } from "global.slint";
+import { Pressable } from "pressable.slint";
+
+// The placeholder picture. The mountain silhouette is scaled uniformly ("cover") and pinned to the bottom, so it keeps its
+// proportions at any size instead of being stretched to the box.
+component LandscapeGraphic inherits Rectangle {
+    in property <color> frame-color: Theme.white;
+    in property <color> sky-color: Theme.surface-hi;
+    border-radius: Theme.radius-xl;
+    background: root.frame-color;
+
+    Rectangle {
+        x: 6px; y: 6px; width: max(0px, parent.width - 12px); height: max(0px, parent.height - 12px);
+        border-radius: Theme.radius-md; background: root.sky-color; clip: true;
+        Rectangle {
+            x: parent.width * 0.2; y: parent.height * 0.18;
+            width: parent.width * 0.22; height: self.width;
+            border-radius: self.width / 2; background: root.frame-color;
+        }
+        Path {
+            property <float> s: max(parent.width / 100px, parent.height / 80px);
+            x: (parent.width - self.width) / 2; y: parent.height - self.height;
+            width: 100px * s; height: 80px * s; viewbox-width: 100; viewbox-height: 80;
+            fill: root.frame-color;
+            commands: "M 0 80 L 28 46 L 46 62 L 72 32 L 100 66 L 100 80 Z";
+        }
+    }
+}
+
+export component ImageView inherits Rectangle {
+    in property <image> source;
+    in property <ImageFit> image-fit: ImageFit.contain;
+    in property <string> label: "Image";
+    width: 140px; height: 128px;
+    accessible-role: image; accessible-label: root.label;
+    if root.source.width == 0: LandscapeGraphic {
+        x: 4px; y: 8px; width: parent.width - 8px; height: parent.height - 16px;
+        frame-color: Theme.white;
+        sky-color: Theme.surface-hi;
+    }
+    if root.source.width > 0: Rectangle {
+        x: 4px; y: 8px; width: parent.width - 8px; height: parent.height - 16px; border-radius: Theme.radius-xl; background: Theme.white; clip: true;
+        Image { x: 6px; y: 6px; width: parent.width - 12px; height: parent.height - 12px; source: root.source; image-fit: root.image-fit; }
+    }
+}
+
+export component ImageWell inherits Rectangle {
+    in property <image> source;
+    in property <ImageFit> image-fit: ImageFit.contain;
+    in-out property <bool> populated: true;
+    in property <bool> enabled: true;
+    in property <string> label: "Image well";
+    callback clicked();
+    callback dropped(DropEvent);
+    width: 136px; height: 128px; border-radius: Theme.radius-2xl;
+    background: Theme.recede;
+    border-width: 2px; border-color: drop.has-drag && root.enabled ? Theme.accent : (root.populated ? Theme.subtle : Theme.line);
+    animate border-color { duration: Theme.duration-fast; }
+    opacity: root.enabled ? 1 : 0.5;
+    accessible-role: image; accessible-label: root.label; accessible-description: root.populated ? "Filled" : "Empty";
+
+    Rectangle {
+        x: 10px; y: 10px; width: parent.width - 20px; height: parent.height - 20px; border-radius: Theme.radius-lg;
+        background: Theme.surface; clip: true;
+        if root.source.width == 0 || !root.populated: LandscapeGraphic {
+            x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; width: parent.width * 0.69; height: parent.height * 0.63;
+            frame-color: root.populated ? Theme.accent : Theme.faint;
+            sky-color: Theme.recede;
+        }
+        if root.source.width > 0 && root.populated: Image { x: 6px; y: 6px; width: parent.width - 12px; height: parent.height - 12px; source: root.source; image-fit: root.image-fit; }
+    }
+    drop := DropArea {
+        can-drop(e) => { root.enabled ? DragAction.copy : DragAction.none }
+        dropped(e) => { root.populated = true; root.dropped(e); DragAction.copy }
+    }
+    Pressable { enabled: root.enabled; ring-corner: Theme.radius-2xl; accessible-label: root.label; clicked => { root.populated = !root.populated; root.clicked(); } }
+}

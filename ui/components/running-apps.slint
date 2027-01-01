@@ -1,0 +1,10 @@
+import { BarButton } from "bar-button.slint";
+import { RunningApp } from "../types.slint";
+// One tab per running app; the number is how many windows it has. The current app is bold, the others are dimmed.
+export component RunningApps inherits HorizontalLayout {
+    in property <[RunningApp]> apps;
+    in property <int> current;
+    callback switch(int);
+    spacing: 0px;
+    for a[i] in root.apps : BarButton { text: a.windows > 1 ? a.name + " " + a.windows : a.name; bold: i == root.current; dim: i != root.current; clicked => { root.switch(i); } }
+}

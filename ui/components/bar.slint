@@ -1,0 +1,39 @@
+import { Theme } from "@malva/malva.slint";
+import { BarSurface } from "bar-surface.slint";
+import { LeftCluster } from "left-cluster.slint";
+import { CenterCluster } from "center-cluster.slint";
+import { RightCluster } from "right-cluster.slint";
+import { RunningApp } from "../types.slint";
+
+// The bar: a floating capsule across the top, the Malva menu and the running applications at the left, the date and time
+// in the middle, the status items at the right. It is 44 px high so that the capsule has its 6 px of air above and 8 below.
+export component Bar inherits Rectangle {
+    in property <string> open;
+    in property <[RunningApp]> running;
+    in property <int> current-app;
+    in property <string> date: "Mon 30 Nov";
+    in property <string> time: "9:41";
+    in property <bool> dnd;
+    in property <string> lang: "EN";
+    in property <bool> show-lang: true;
+    in property <int> permission-count;
+    in property <bool> has-battery: true;
+    in property <string> battery-text: "86%";
+    in property <string> battery-glyph: "battery";
+    in property <string> wifi-glyph: "wifi";
+    in property <string> wifi-label: "Wi-Fi";
+    callback toggle(string);
+    callback switch-app(int);
+    height: 44px;
+    property <length> side: max(0px, (root.width - 16px - 220px) / 2 - 12px);
+    BarSurface {
+        x: 8px; y: 6px; width: parent.width - 16px;
+        Rectangle { x: 6px; y: 0px; width: root.side; height: parent.height; clip: true;
+            LeftCluster { x: 0px; y: 0px; width: parent.width; height: parent.height; open: root.open; apps: root.running; current: root.current-app; switch(i) => { root.switch-app(i); } toggle(n) => { root.toggle(n); } }
+            // an app name that does not fit fades out instead of being cut mid-letter
+            Rectangle { x: parent.width - 36px; y: 1px; width: 36px; height: parent.height - 2px; background: @linear-gradient(90deg, Theme.surface.with-alpha(0), Theme.surface); } }
+        CenterCluster { x: (parent.width - self.width) / 2; y: 0px; height: parent.height; width: 220px; time: root.time; date: root.date; active: root.open == "notif"; clicked => { root.toggle("notif"); } }
+        RightCluster { x: parent.width - self.width - 6px; y: 0px; height: parent.height; width: root.side; open: root.open; dnd: root.dnd; lang: root.lang; show-lang: root.show-lang; permission-count: root.permission-count;
+            has-battery: root.has-battery; battery-text: root.battery-text; battery-glyph: root.battery-glyph; wifi-glyph: root.wifi-glyph; wifi-label: root.wifi-label; toggle(n) => { root.toggle(n); } }
+    }
+}

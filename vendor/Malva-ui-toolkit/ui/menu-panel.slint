@@ -1,0 +1,136 @@
+// menu-panel.slint — MenuEntry and MenuPanel: a menu with icons, shortcuts, check marks, danger and disabled rows.
+// Up and Down move the highlight, Enter chooses, Escape asks to close. MenuList (menu.slint) is the compact 24 px variant
+// with the `Entry` model; MenuPanel is the roomier 34 px one with the `MenuEntry` model.
+import { Theme } from "global.slint";
+import { Size, Radius, Space, Typo, Motion, Elevation } from "../slint/tokens.slint";
+import { Glyph } from "malva-icons.slint";
+
+export struct MenuEntry {
+    text: string,
+    shortcut: string,
+    icon: string,
+    danger: bool,
+    disabled: bool,
+    separator: bool,
+    checked: bool,
+}
+
+// 230 px wide, rows of 34 px, a thin rule for `separator` entries.
+export component MenuPanel inherits Rectangle {
+    in property <[MenuEntry]> entries;
+    in-out property <int> highlighted: -1;
+    callback activated(int);
+    callback dismissed();
+
+    width: Size.menu-width;
+    height: list.preferred-height;
+    border-radius: Radius.xl;
+    background: Theme.raised;
+    border-width: 1px;
+    border-color: Theme.border;
+    drop-shadow-color: Theme.shadow.with-alpha(Theme.shadow-alpha2);
+    drop-shadow-blur: Elevation.blur2;
+    drop-shadow-offset-y: Elevation.y2;
+
+    pure function skip(i: int) -> bool {
+        return root.entries[i].separator || root.entries[i].disabled;
+    }
+    // Moves the highlight one row, over rules and disabled rows (up to eight in a row), wrapping round.
+    function step(dir: int) {
+        let n = root.entries.length;
+        if n == 0 {
+            return;
+        }
+        root.highlighted = mod((root.highlighted < 0 ? (dir > 0 ? -1 : n) : root.highlighted) + dir + n, n);
+        if root.skip(root.highlighted) { root.highlighted = mod(root.highlighted + dir + n, n); }
+        if root.skip(root.highlighted) { root.highlighted = mod(root.highlighted + dir + n, n); }
+        if root.skip(root.highlighted) { root.highlighted = mod(root.highlighted + dir + n, n); }
+        if root.skip(root.highlighted) { root.highlighted = mod(root.highlighted + dir + n, n); }
+        if root.skip(root.highlighted) { root.highlighted = mod(root.highlighted + dir + n, n); }
+        if root.skip(root.highlighted) { root.highlighted = mod(root.highlighted + dir + n, n); }
+        if root.skip(root.highlighted) { root.highlighted = mod(root.highlighted + dir + n, n); }
+        if root.skip(root.highlighted) { root.highlighted = mod(root.highlighted + dir + n, n); }
+    }
+
+    list := VerticalLayout {
+        padding: 6px;
+        spacing: 2px;
+        for e[i] in root.entries: Rectangle {
+            height: e.separator ? 9px : Size.menu-item;
+            if e.separator: Rectangle {
+                x: 8px;
+                y: 4px;
+                width: parent.width - 16px;
+                height: 1px;
+                background: Theme.line;
+            }
+            if !e.separator: Rectangle {
+                border-radius: Radius.md;
+                background: e.disabled ? transparent : row.pressed ? Theme.ghost-press : (row.has-hover || root.highlighted == i) ? Theme.accent-wash : transparent;
+                animate background { duration: Motion.press; }
+                HorizontalLayout {
+                    padding-left: Space.s3;
+                    padding-right: Space.s3;
+                    spacing: Space.s2 + 2px;
+                    if e.icon != "" || e.checked: Glyph {
+                        name: e.checked ? "check" : e.icon;
+                        tint: e.disabled ? Theme.disabled-text : e.danger ? Theme.danger-text : e.checked ? Theme.accent : Theme.text-2;
+                        size: Size.icon-s + 2px;
+                        y: (parent.height - self.height) / 2;
+                    }
+                    Text {
+                        text: e.text;
+                        font-family: Typo.font-family;
+                        font-size: Typo.callout;
+                        color: e.disabled ? Theme.disabled-text : e.danger ? Theme.danger-text : Theme.text;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                    if e.shortcut != "": Text {
+                        text: e.shortcut;
+                        font-family: Typo.font-family;
+                        font-size: Typo.footnote;
+                        color: e.disabled ? Theme.disabled-text : Theme.muted;
+                        vertical-alignment: center;
+                        horizontal-alignment: right;
+                    }
+                }
+                row := TouchArea {
+                    enabled: !e.disabled;
+                    mouse-cursor: e.disabled ? MouseCursor.default : MouseCursor.pointer;
+                    moved => {
+                        root.highlighted = i;
+                    }
+                    clicked => {
+                        root.activated(i);
+                    }
+                }
+            }
+        }
+    }
+    fs := FocusScope {
+        focus-on-click: false;
+        key-pressed(e) => {
+            if e.text == Key.DownArrow {
+                root.step(1);
+                return accept;
+            }
+            if e.text == Key.UpArrow {
+                root.step(-1);
+                return accept;
+            }
+            if e.text == "\n" && root.highlighted >= 0 && root.highlighted < root.entries.length {
+                root.activated(root.highlighted);
+                return accept;
+            }
+            if e.text == Key.Escape {
+                root.dismissed();
+                return accept;
+            }
+            return reject;
+        }
+    }
+    public function take-focus() {
+        fs.focus();
+    }
+}

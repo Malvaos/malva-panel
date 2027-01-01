@@ -1,0 +1,22 @@
+// popover.slint — a bubble with a caret that pops out of its anchor; tapping outside dismisses it, tapping inside does not.
+import { Theme } from "global.slint";
+
+export component Popover inherits Rectangle {
+    in-out property <bool> open: false;
+    in property <length> caret-x: 122px;
+    in property <length> bubble-x: 14px;
+    in property <length> bubble-y: 48px;
+    in property <length> bubble-width: 122px;
+    in property <length> bubble-height: 92px;
+    callback dismissed();
+    // the backdrop: a tap anywhere around the bubble closes it
+    TouchArea { visible: open; clicked => { open = false; root.dismissed(); } }
+    Rectangle { x: 0px; y: 0px; width: parent.width; height: parent.height; transform-scale: open ? 1 : 0; transform-origin: { x: caret-x, y: bubble-y };
+        animate transform-scale { duration: Theme.duration-slow; easing: Theme.ease-spring; }
+        // the caret and the bubble swallow their own taps, otherwise a tap on empty space inside the bubble would fall through to the backdrop
+        Rectangle { x: caret-x - 6px; y: bubble-y - 6px; width: 12px; height: 12px; transform-rotation: 45deg; border-radius: 2px; background: Theme.surface-top; }
+        Rectangle { x: bubble-x; y: bubble-y; width: bubble-width; height: bubble-height; border-radius: 14px; background: Theme.surface-top;
+            accessible-role: groupbox;
+            TouchArea { enabled: root.open; }
+            @children } }
+}

@@ -1,0 +1,14 @@
+import { LogoButton } from "logo-button.slint";
+import { RunningApps } from "running-apps.slint";
+import { RunningApp } from "../types.slint";
+// The Malva mark (opens the system menu) and one tab per running application.
+export component LeftCluster inherits HorizontalLayout {
+    in property <string> open;
+    in property <[RunningApp]> apps;
+    in property <int> current;
+    callback toggle(string);
+    callback switch(int);
+    spacing: 6px; alignment: start;
+    VerticalLayout { alignment: center; LogoButton { active: root.open == "system"; clicked => { root.toggle("system"); } } }
+    VerticalLayout { alignment: center; RunningApps { apps: root.apps; current: root.current; switch(i) => { root.switch(i); } } }
+}

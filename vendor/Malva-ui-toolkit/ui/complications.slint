@@ -1,0 +1,91 @@
+// complications.slint — modular watch face with circular, rectangular and ring complications.
+// Time, date, the schedule entry, heading, temperature (and its range) and the callout captions are all properties.
+// Tap the temperature complication to flip it between two readings (`tappable: false` turns that off); it is a keyboard button too.
+import { Theme } from "global.slint";
+import { Pressable } from "pressable.slint";
+
+export component WatchComplications inherits Rectangle {
+    in-out property <int> temp: 72;
+    in property <int> temp-alt: 75;
+    in property <string> temp-range: "64 88";
+    in property <string> time: "10:09";
+    in property <string> date: "FRI 23";
+    in property <string> event-time: "8:00–9:00AM";
+    in property <string> event-title: "Yoga";
+    in property <string> event-place: "Gym";
+    in property <string> heading: "315°";
+    in property <string> heading-label: "NW";
+    in property <[string]> callouts: ["Top Left\nEarth", "Middle\nSchedule", "Bottom Left\nActivity"];
+    in property <string> date-callout: "Date";
+    in property <bool> tappable: true;
+    property <int> base-temp: 72;
+    width: 304px; height: 152px;
+
+    // Left callout labels + horizontal leader lines
+    Text { x: 0px; y: 20px; width: 64px; text: root.callouts[0]; font-size: 9px; color: Theme.mute; horizontal-alignment: right; }
+    Rectangle { x: 68px; y: 31px; width: 28px; height: 1px; background: Theme.faint; }
+
+    Text { x: 0px; y: 64px; width: 64px; text: root.callouts[1]; font-size: 9px; color: Theme.mute; horizontal-alignment: right; }
+    Rectangle { x: 68px; y: 75px; width: 28px; height: 1px; background: Theme.faint; }
+
+    Text { x: 0px; y: 108px; width: 64px; text: root.callouts[2]; font-size: 9px; color: Theme.mute; horizontal-alignment: right; }
+    Rectangle { x: 68px; y: 119px; width: 28px; height: 1px; background: Theme.faint; }
+
+    // Watch case
+    Rectangle {
+        x: 86px; y: 2px; width: 132px; height: 142px; border-radius: 30px;
+        background: Theme.page; border-width: 2px; border-color: Theme.surface-top;
+
+        // Date pill + Time
+        Rectangle {
+            x: 74px; y: 10px; width: 46px; height: 15px; border-radius: 4px; border-width: 1px; border-color: Theme.subtle;
+            Text { x: 2px; width: parent.width - 4px; text: root.date; font-size: 8.5px; font-weight: 700; color: Theme.ink; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
+        }
+        Text { x: 50px; y: 25px; width: 72px; text: root.time; font-size: 23px; font-weight: Theme.weight-semibold; color: Theme.ink; horizontal-alignment: right; }
+
+        // Top-left Earth complication
+        Rectangle {
+            x: 12px; y: 15px; width: 32px; height: 32px; border-radius: 16px; background: Theme.accent-tint;
+            border-width: 1.5px; border-color: Theme.accent;
+            Rectangle { x: 7px; y: 7px; width: 18px; height: 18px; border-radius: 9px; background: Theme.accent; }
+        }
+
+        // Middle Schedule complication with left accent bar
+        Rectangle {
+            x: 12px; y: 53px; width: 108px; height: 42px; border-radius: Theme.radius-md;
+            background: Theme.surface; border-width: 1px; border-color: Theme.line;
+            Text { x: 8px; y: 4px; width: parent.width - 16px; text: root.event-time; font-size: 8.5px; font-weight: 700; color: Theme.ink; overflow: elide; }
+            Rectangle { x: 8px; y: 17px; width: 2px; height: 20px; border-radius: 1px; background: Theme.accent; }
+            Text { x: 14px; y: 15px; width: parent.width - 22px; text: root.event-title; font-size: 9.5px; font-weight: 600; color: Theme.ink; overflow: elide; }
+            Text { x: 14px; y: 27px; width: parent.width - 22px; text: root.event-place; font-size: 8.5px; color: Theme.mute; overflow: elide; }
+        }
+
+        // Bottom 3 circular complications: Activity (3 concentric rings), Compass, Temperature
+        Rectangle {
+            x: 12px; y: 102px; width: 32px; height: 32px; border-radius: 16px; background: Theme.surface;
+            Rectangle { x: 2px; y: 2px; width: 28px; height: 28px; border-radius: 14px; border-width: 2.4px; border-color: Theme.accent; background: Theme.clear; }
+            Rectangle { x: 6px; y: 6px; width: 20px; height: 20px; border-radius: 10px; border-width: 2.4px; border-color: Theme.ink; background: Theme.clear; }
+            Rectangle { x: 10px; y: 10px; width: 12px; height: 12px; border-radius: 6px; border-width: 2.4px; border-color: Theme.mute; background: Theme.clear; }
+        }
+        Rectangle {
+            x: 50px; y: 102px; width: 32px; height: 32px; border-radius: 16px; background: Theme.surface;
+            border-width: 1.5px; border-color: Theme.line;
+            Text { y: 5px; width: 32px; text: root.heading; font-size: 8px; font-weight: 700; color: Theme.ink; horizontal-alignment: center; }
+            Text { y: 16px; width: 32px; text: root.heading-label; font-size: 7.5px; color: Theme.mute; horizontal-alignment: center; }
+        }
+        Rectangle {
+            x: 88px; y: 102px; width: 32px; height: 32px; border-radius: 16px; background: Theme.surface;
+            Rectangle { x: 1.5px; y: 1.5px; width: 29px; height: 29px; border-radius: 14.5px; border-width: 2.2px; border-color: Theme.accent; background: Theme.clear; }
+            Text { y: 4.5px; width: 32px; text: root.temp; font-size: 10px; font-weight: 700; color: Theme.ink; horizontal-alignment: center; }
+            Text { y: 16.5px; width: 32px; text: root.temp-range; font-size: 6px; font-weight: 600; color: Theme.mute; horizontal-alignment: center; }
+            Pressable { enabled: root.tappable; ring-corner: 16px; accessible-label: "Temperature \{root.temp}°"; clicked => { root.temp = root.temp == root.base-temp ? root.temp-alt : root.base-temp; } }
+        }
+    }
+
+    // Right callout labels + horizontal leader lines
+    Rectangle { x: 206px; y: 19px; width: 22px; height: 1px; background: Theme.faint; }
+    Text { x: 232px; y: 12px; width: 68px; text: root.date-callout; font-size: 9px; color: Theme.mute; }
+
+    Rectangle { x: 206px; y: 118px; width: 22px; height: 1px; background: Theme.faint; }
+    Text { x: 232px; y: 108px; width: 72px; text: "Bottom Right\nTemp \{root.temp}°"; font-size: 9px; color: Theme.mute; }
+}

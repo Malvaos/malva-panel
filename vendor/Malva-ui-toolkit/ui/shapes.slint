@@ -1,0 +1,30 @@
+// shapes.slint — primitive shapes: the continuous-corner squircle and the round-capped arc.
+import { Theme } from "global.slint";
+
+export component Squircle inherits Rectangle {
+    in property <brush> paint: Theme.surface-hi;
+    property <float> w: self.width / 1px;
+    property <float> h: self.height / 1px;
+    property <float> a: w / 2;
+    property <float> b: h / 2;
+    property <float> k: 0.89;
+    Path { width: parent.width; height: parent.height; viewbox-width: w; viewbox-height: h; fill: paint;
+        commands: "M \{w} \{b} C \{w} \{b + k * b} \{a + k * a} \{h} \{a} \{h} C \{a - k * a} \{h} 0 \{b + k * b} 0 \{b} C 0 \{b - k * b} \{a - k * a} 0 \{a} 0 C \{a + k * a} 0 \{w} \{b - k * b} \{w} \{b} Z"; }
+}
+
+// An arc of a circle of `radius` around the centre of the element, from `start` (0° = 12 o'clock, clockwise) sweeping `span`.
+// The element can be any size; the span is clamped to 0…359.9° so a full ring never collapses into nothing.
+export component Arc inherits Rectangle {
+    in property <length> radius: 40px;
+    in property <length> thickness: 10px;
+    in property <angle> start: 0deg;
+    in property <angle> span: 90deg;
+    in property <brush> paint: Theme.accent;
+    property <float> w: self.width / 1px;
+    property <float> h: self.height / 1px;
+    property <float> r: radius / 1px;
+    property <angle> sp: max(0deg, min(span, 359.9deg));
+    property <angle> to: start + sp;
+    Path { width: parent.width; height: parent.height; viewbox-width: w; viewbox-height: h; stroke: paint; stroke-width: thickness; stroke-line-cap: round;
+        commands: "M \{w / 2 + r * Math.sin(start)} \{h / 2 - r * Math.cos(start)} A \{r} \{r} 0 \{sp > 180deg ? 1 : 0} 1 \{w / 2 + r * Math.sin(to)} \{h / 2 - r * Math.cos(to)}"; }
+}

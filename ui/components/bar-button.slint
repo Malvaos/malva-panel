@@ -1,0 +1,22 @@
+import { Theme, Pressable } from "@malva/malva.slint";
+import { Glyph } from "@malva/malva.slint";
+// A menu-bar item: Malva glyph and/or label, capsule highlight (accent when open, as in the toolkit's MenuBar).
+export component BarButton inherits Rectangle {
+    in property <string> text;
+    in property <string> glyph;
+    in property <string> label;
+    in property <bool> bold;
+    in property <bool> active;
+    in property <bool> dim;
+    callback clicked();
+    height: 22px; border-radius: self.height / 2;
+    preferred-width: lay.preferred-width;
+    background: root.active ? Theme.accent : hit.hovered ? Theme.surface-hi : Theme.clear;
+    animate background { duration: Theme.duration-fast; }
+    lay := HorizontalLayout { padding-left: 9px; padding-right: 9px; spacing: 5px; alignment: center;
+        if root.glyph != "" : VerticalLayout { alignment: center; Glyph { name: root.glyph; size: 16px; tint: root.active ? Theme.white : Theme.ink; } }
+        if root.text != "" : Text { text: root.text; vertical-alignment: center; font-size: Theme.font-body; font-weight: root.bold ? Theme.weight-bold : Theme.weight-medium; color: root.active ? Theme.white : (root.dim ? Theme.mute : Theme.ink); }
+        @children
+    }
+    hit := Pressable { ring-corner: root.height / 2; accessible-label: root.label != "" ? root.label : root.text; clicked => { root.clicked(); } }
+}

@@ -1,0 +1,65 @@
+import { Theme, Icons, ListItem, Entry } from "@malva/malva.slint";
+import { Banner } from "components/banner.slint";
+import { Bar } from "components/bar.slint";
+import { PopoverHost } from "components/popover-host.slint";
+import { RunningApp, Notice, Language, Permission } from "types.slint";
+export { Theme, Icons, ListItem, Entry, RunningApp, Notice, Language, Permission }
+export { PopoverWindow } from "popover-window.slint";
+
+// The bar: one window, full width, 44 px high, with a see-through background so that only the capsule shows.
+export component BarWindow inherits Window {
+    title: "Malva Panel";
+    icon: @image-url("../packaging/malva-panel.svg");
+    no-frame: true;
+    always-on-top: true;
+    background: transparent;
+    default-font-family: Theme.font-family;
+    preferred-width: 1280px;
+    preferred-height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+
+    in property <string> open;
+    in property <[RunningApp]> running;
+    in property <int> current-app;
+    in property <string> date: "Mon 30 Nov";
+    in property <string> time: "9:41";
+    in property <bool> dnd;
+    in property <string> lang: "EN";
+    in property <bool> show-lang: true;
+    in property <int> permission-count;
+    in property <bool> has-battery: true;
+    in property <string> battery-text: "86%";
+    in property <string> battery-glyph: "battery";
+    in property <string> wifi-glyph: "wifi";
+    in property <string> wifi-label: "Wi-Fi";
+    callback toggle(string);
+    callback switch-app(int);
+
+    Bar { x: 0px; y: 0px; width: root.width; height: 44px;
+        open: root.open; running: root.running; current-app: root.current-app; date: root.date; time: root.time; dnd: root.dnd; lang: root.lang; show-lang: root.show-lang;
+        permission-count: root.permission-count; has-battery: root.has-battery; battery-text: root.battery-text; battery-glyph: root.battery-glyph; wifi-glyph: root.wifi-glyph; wifi-label: root.wifi-label;
+        toggle(n) => { root.toggle(n); } switch-app(i) => { root.switch-app(i); } }
+}
+
+// A notification banner: see-through window around one card, `pad` of room for its shadow.
+export component BannerWindow inherits Window {
+    title: "Malva Panel Banner";
+    icon: @image-url("../packaging/malva-panel.svg");
+    no-frame: true;
+    always-on-top: true;
+    background: transparent;
+    default-font-family: Theme.font-family;
+    property <length> pad: 28px;
+    preferred-width: card.width + 2 * root.pad;
+    preferred-height: card.height + 2 * root.pad;
+    out property <length> win-w: card.width + 2 * root.pad;
+    out property <length> win-h: card.height + 2 * root.pad;
+    in property <string> glyph: "mail";
+    in property <string> heading;
+    in property <string> body;
+    in property <string> time: "now";
+    callback clicked();
+    callback dismissed();
+    card := Banner { x: root.pad; y: root.pad; glyph: root.glyph; heading: root.heading; body: root.body; time: root.time; clicked => { root.clicked(); } dismissed => { root.dismissed(); } }
+}

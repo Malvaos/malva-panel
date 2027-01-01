@@ -1,0 +1,97 @@
+// path-control.slint — Malva Files PathControl: a document preview card, the selected-item pill and an interactive breadcrumb trail.
+// The trail takes any number of `segments` and always fits its width (labels are elided). The legend under the preview names each
+// segment (`legend`, hidden with `show-legend: false`); `icons` overrides the glyphs (default: drive, folders…, document).
+// Click a segment, or Tab to the trail and use ← → / Home / End.
+import { Theme } from "global.slint";
+import { Icon, Icons } from "icons.slint";
+import { FocusRing } from "focus-ring.slint";
+
+export component PathControl inherits Rectangle {
+    in property <[string]> segments: ["Malva Disk", "Projects", "Malva UI"];
+    in property <[string]> legend: ["Root Disk", "Parent Folder", "Selected Item"];
+    in property <[string]> icons: [];
+    in property <bool> show-legend: true;
+    in property <bool> enabled: true;
+    in-out property <int> selected: 2;
+    out property <string> current-segment: root.selected >= 0 && root.selected < root.segments.length ? root.segments[root.selected] : "";
+    callback picked(int);
+
+    property <int> n: max(1, root.segments.length);
+    property <length> gap: 12px;
+    property <length> seg-w: max(0px, (parent-width - 16px - (n - 1) * gap) / n);
+    property <length> parent-width: root.width;
+    property <bool> kbd: false;
+    function pick(i: int) { if (root.enabled && i >= 0 && i < root.segments.length) { root.selected = i; root.picked(i); } }
+
+    width: 304px; height: 152px;
+    opacity: root.enabled ? 1 : 0.5;
+    accessible-role: tab-list; accessible-label: "Path"; accessible-enabled: root.enabled;
+
+    // Document preview well with single-path filled page + folded top-right corner ear
+    Rectangle {
+        x: (parent.width - 64px) / 2; y: 0px; width: 64px; height: 64px; border-radius: Theme.radius-xl;
+        background: Theme.surface; border-width: 1px; border-color: Theme.line;
+        Path {
+            x: 10px; y: 8px; width: 44px; height: 48px; viewbox-width: 24; viewbox-height: 24;
+            fill: Theme.dark ? Theme.white : Theme.surface-hi;
+            commands: "M 5 2 H 13 V 8.5 H 19.5 V 20.5 A 1.5 1.5 0 0 1 18 22 H 5 A 1.5 1.5 0 0 1 3.5 20.5 V 3.5 A 1.5 1.5 0 0 1 5 2 Z M 14.5 2.2 L 19.3 7 H 14.5 Z";
+        }
+    }
+    Rectangle {
+        x: (parent.width - 84px) / 2; y: 70px; width: 84px; height: 20px; border-radius: Theme.radius-sm;
+        background: Theme.accent;
+        Text { x: 4px; width: parent.width - 8px; text: root.current-segment; font-size: Theme.font-micro; font-weight: Theme.weight-semibold; color: Theme.white; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
+    }
+
+    // legend: one caption and tick per segment, centred above it
+    for seg[i] in root.segments: Rectangle {
+        property <length> cx: 8px + i * (seg-w + gap) + seg-w / 2;
+        visible: root.show-legend && i < root.legend.length;
+        Text { x: cx - 42px; y: 94px; width: 84px; text: root.legend[i]; font-size: 9px; color: Theme.mute; horizontal-alignment: center; overflow: elide; }
+        Rectangle { x: cx; y: 107px; width: 1px; height: 9px; background: Theme.faint; }
+    }
+
+    Rectangle {
+        x: 0px; y: 116px; width: parent.width; height: 32px; border-radius: Theme.radius-lg;
+        background: Theme.surface; border-width: 1px; border-color: Theme.line;
+
+        for seg[i] in root.segments: Rectangle {
+            x: 8px + i * (seg-w + gap);
+            y: 3px;
+            width: seg-w;
+            height: 26px; border-radius: Theme.radius-sm;
+            background: root.selected == i ? Theme.surface-hi : Theme.clear;
+            accessible-role: tab; accessible-label: seg; accessible-checkable: true; accessible-checked: root.selected == i;
+            accessible-action-default => { root.pick(i); }
+            Icon {
+                x: 5px; y: 5.5px; size: 15px;
+                d: root.icons.length > i ? root.icons[i] : (i == 0 ? Icons.drive : (i == root.n - 1 ? Icons.document : Icons.folder));
+                tint: root.selected == i ? Theme.accent : Theme.mute;
+            }
+            Text {
+                x: 23px; width: max(0px, parent.width - 23px - 6px); text: seg;
+                font-size: Theme.font-micro;
+                font-weight: root.selected == i ? Theme.weight-semibold : Theme.weight-regular;
+                color: Theme.ink;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            TouchArea { enabled: root.enabled; mouse-cursor: MouseCursor.pointer; clicked => { root.pick(i); fs.focus(); } }
+        }
+        // the chevrons between neighbouring segments
+        for i in max(0, root.n - 1): Icon { x: 8px + i * (seg-w + gap) + seg-w; y: 10px; size: 12px; d: Icons.chevron-right; tint: Theme.subtle; }
+        FocusRing { shown: root.kbd && root.enabled; corner: Theme.radius-lg; }
+    }
+    fs := FocusScope {
+        enabled: root.enabled; focus-on-click: false;
+        focus-gained(reason) => { root.kbd = reason == FocusReason.tab-navigation; }
+        focus-lost => { root.kbd = false; }
+        key-pressed(e) => {
+            if (e.text == Key.LeftArrow) { root.pick(root.selected - 1); return accept; }
+            if (e.text == Key.RightArrow) { root.pick(root.selected + 1); return accept; }
+            if (e.text == Key.Home) { root.pick(0); return accept; }
+            if (e.text == Key.End) { root.pick(root.segments.length - 1); return accept; }
+            return reject;
+        }
+    }
+}

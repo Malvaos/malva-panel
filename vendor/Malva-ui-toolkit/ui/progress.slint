@@ -1,0 +1,38 @@
+// progress.slint — determinate ProgressBar, IndeterminateBar and the Spinner. All three announce themselves as progress indicators.
+import { Theme } from "global.slint";
+import { Arc } from "shapes.slint";
+
+export component ProgressBar inherits Rectangle {
+    in property <float> value: 0.5;
+    // true: a bar of 40 % of the track runs along it, for work with no known length.
+    in property <bool> indeterminate: false;
+    // The colour of the bar; the track is Theme.surface-hi.
+    in property <color> tone: Theme.accent;
+    in property <string> label;
+    property <float> v: max(0, min(1, value));
+    property <float> phase: mod(animation-tick() / 1ms, 1500.0) / 1500.0;
+    height: 10px; border-radius: self.height / 2; background: Theme.surface-hi; clip: true;
+    accessible-role: progress-indicator; accessible-label: root.label;
+    accessible-value: round(root.v * 100); accessible-value-minimum: 0; accessible-value-maximum: 100;
+    Rectangle { x: root.indeterminate ? -root.width * 0.4 + root.phase * root.width * 1.4 : 0px; width: root.indeterminate ? root.width * 0.4 : root.width * root.v; border-radius: root.border-radius; background: root.tone;
+        animate width { duration: Theme.duration-base; easing: ease-out; } }
+}
+
+export component IndeterminateBar inherits Rectangle {
+    in property <string> label: "Loading";
+    height: 10px; border-radius: 5px; background: Theme.surface-hi; clip: true;
+    accessible-role: progress-indicator; accessible-label: root.label;
+    Rectangle { x: -100px + (parent.width + 100px) * (mod(animation-tick() / 1ms, 1800) / 1800); width: 100px; border-radius: 5px; background: Theme.accent; }
+}
+
+export component Spinner inherits Rectangle {
+    in property <string> label: "Loading";
+    // The outer size; the ring and its stroke scale with it (36 px: radius 14, stroke 4).
+    in property <length> size: 36px;
+    in property <color> ink: Theme.ink;
+    // Thinner or thicker than the default 1/9 of the size.
+    in property <length> stroke: root.size / 9;
+    width: root.size; height: root.size;
+    accessible-role: progress-indicator; accessible-label: root.label;
+    Arc { width: parent.width; height: parent.height; radius: (root.size - root.stroke) / 2; thickness: root.stroke; span: 110deg; paint: root.ink; transform-rotation: animation-tick() / 900ms * 360deg; }
+}

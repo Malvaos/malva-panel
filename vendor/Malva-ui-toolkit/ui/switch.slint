@@ -1,0 +1,32 @@
+// switch.slint — the on/off Switch. The knob stretches while pressed and springs into place.
+// Tab to focus it, Space / Return toggles; it can be disabled and announces itself as a switch.
+import { Theme } from "global.slint";
+import { Pressable } from "pressable.slint";
+
+export component Switch inherits Rectangle {
+    in-out property <bool> on: false;
+    in property <bool> enabled: true;
+    in property <string> label;
+    // true: a press flips `on` itself. false: a press only says what it asks for (`toggled(!on)`) and the owner,
+    // which keeps `on` bound to its own state, decides.
+    in property <bool> auto-toggle: true;
+    // 44 x 26 for dense lists and tables instead of 56 x 32.
+    in property <bool> compact: false;
+    // For specimen sheets and design previews: draw a state without a pointer or a key.
+    in property <bool> force-hover: false;
+    in property <bool> force-pressed: false;
+    in property <bool> force-focus: false;
+    callback toggled(bool);
+    property <length> knob: root.compact ? 20px : 26px;
+    width: root.compact ? 44px : 56px; height: root.compact ? 26px : 32px; border-radius: self.height / 2;
+    background: on ? Theme.accent : Theme.toggle-off; animate background { duration: Theme.duration-base; }
+    opacity: root.enabled ? 1 : 0.4;
+    Rectangle { width: hit.pressed ? root.knob + 6px : root.knob; height: root.knob; y: (root.height - root.knob) / 2; border-radius: root.knob / 2; background: Theme.white;
+        x: on ? parent.width - self.width - 3px : 3px;
+        drop-shadow-blur: 6px; drop-shadow-color: Theme.shadow; drop-shadow-offset-y: 2px;
+        animate x, width { duration: Theme.duration-slow; easing: Theme.ease-spring; } }
+    hit := Pressable { enabled: root.enabled; ring-corner: root.height / 2;
+        force-hover: root.force-hover; force-pressed: root.force-pressed; force-focus: root.force-focus;
+        accessible-role: switch; accessible-checkable: true; accessible-checked: root.on; accessible-label: root.label;
+        clicked => { if (root.auto-toggle) { root.on = !root.on; root.toggled(root.on); } else { root.toggled(!root.on); } } }
+}

@@ -1,0 +1,47 @@
+// popup-button.slint — a button showing the current choice; opens a list with a checkmark on the selection.
+// Click, or Tab to it: Space / ↓ opens, ↑ ↓ moves, ⏎ chooses, Esc closes. The list closes when the focus leaves the control.
+import { Theme } from "global.slint";
+import { Icon, Icons } from "icons.slint";
+import { FocusRing } from "focus-ring.slint";
+
+export component PopupButton inherits Rectangle {
+    in property <[string]> options;
+    in-out property <int> selected: 0;
+    in-out property <bool> open: false;
+    in property <bool> enabled: true;
+    callback picked(int);
+    property <int> hot: -1;
+    property <bool> kbd: false;
+    property <bool> focused: fs.has-focus;
+    function choose(i: int) { if (i >= 0 && i < options.length) { selected = i; open = false; hot = -1; root.picked(i); } }
+    changed focused => { if (!focused) { open = false; hot = -1; } }
+    width: 190px; height: 42px + 8px + options.length * 32px + 8px;
+    accessible-role: combobox; accessible-label: options[selected]; accessible-value: options[selected]; accessible-expanded: root.open; accessible-enabled: root.enabled;
+    accessible-action-expand => { root.open = true; }
+    Rectangle { x: 0px; y: 0px; width: 190px; height: 42px; border-radius: 21px; background: Theme.surface-hi; opacity: root.enabled ? 1 : 0.5;
+        drop-shadow-blur: 14px; drop-shadow-color: Theme.shadow; drop-shadow-offset-y: 4px;
+        Text { x: 20px; width: 130px; text: options[selected]; font-size: Theme.font-subhead; font-weight: Theme.weight-semibold; color: Theme.ink; vertical-alignment: center; overflow: elide; }
+        Icon { x: 154px; y: 9px; d: Icons.updown; size: 24px; tint: Theme.ink; }
+        FocusRing { shown: root.kbd && root.enabled; corner: 21px; }
+        TouchArea { enabled: root.enabled; mouse-cursor: MouseCursor.pointer; clicked => { open = !open; fs.focus(); } } }
+    fs := FocusScope {
+        enabled: root.enabled; focus-on-click: false;
+        focus-gained(reason) => { root.kbd = reason == FocusReason.tab-navigation; }
+        focus-lost => { root.kbd = false; }
+        key-pressed(e) => {
+            if (e.text == " " || e.text == Key.Return) { if (open && hot >= 0) { choose(hot); } else { open = !open; hot = open ? selected : -1; } return accept; }
+            if (e.text == Key.DownArrow) { if (!open) { open = true; hot = selected; } else { hot = min(options.length - 1, hot + 1); } return accept; }
+            if (e.text == Key.UpArrow) { if (!open) { open = true; hot = selected; } else { hot = max(0, hot - 1); } return accept; }
+            if (e.text == Key.Escape && open) { open = false; hot = -1; return accept; }
+            return reject;
+        }
+    }
+    // pinned to the top of the clip window (y: 0): the list unrolls downwards and stays put while the spring overshoots
+    Rectangle { x: 0px; y: 50px; width: 190px; height: open ? options.length * 32px + 8px : 0px; clip: true; animate height { duration: Theme.duration-slow; easing: Theme.ease-spring; }
+        Rectangle { y: 0px; height: options.length * 32px + 8px; border-radius: 18px; background: Theme.surface;
+            for n[i] in options: Rectangle { x: 6px; y: 6px + i * 32px; width: 178px; height: 30px; border-radius: 15px; background: selected == i || hot == i || ta2.has-hover ? Theme.surface-hi : Theme.clear;
+                accessible-role: list-item; accessible-label: n; accessible-checkable: true; accessible-checked: selected == i; accessible-action-default => { choose(i); }
+                Text { x: 14px; width: 130px; text: n; font-size: Theme.font-callout; color: Theme.ink; vertical-alignment: center; overflow: elide; }
+                Icon { x: 150px; y: 3px; size: 24px; d: Icons.check; tint: Theme.accent; opacity: selected == i ? 1 : 0; }
+                ta2 := TouchArea { mouse-cursor: MouseCursor.pointer; clicked => { choose(i); } } } } }
+}

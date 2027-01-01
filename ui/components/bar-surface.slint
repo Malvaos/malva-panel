@@ -1,0 +1,7 @@
+import { Theme } from "@malva/malva.slint";
+// The floating capsule bar: solid surface, hairline border, soft shadow.
+export component BarSurface inherits Rectangle {
+    height: 30px; border-radius: self.height / 2;
+    background: Theme.surface; border-width: 1px; border-color: Theme.surface-hi;
+    drop-shadow-blur: 16px; drop-shadow-offset-y: 4px; drop-shadow-color: Theme.shadow;
+}

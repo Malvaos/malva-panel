@@ -1,0 +1,87 @@
+// checkbox-tree.slint — Standalone Disclosure buttons (Collapsed / Expanded) and the hierarchical Checkbox alignment tree.
+// The tree uses MalvaCheckbox: the top checkbox is tri-state (all / some / none of its three children), `labels` names the seven rows,
+// c1…c6 are the six boxes below it. The expanded disclosure is a keyboard button and its revealed box takes your own children
+// (set `placeholder: false` to hide the sample skeleton lines).
+import { Theme } from "global.slint";
+import { Icon, Icons } from "icons.slint";
+import { Squircle } from "shapes.slint";
+import { MalvaCheckbox } from "malva-checkbox.slint";
+import { Pressable } from "pressable.slint";
+
+export component StandaloneDisclosure inherits Rectangle {
+    in-out property <bool> expanded: true;
+    in property <bool> placeholder: true;
+    in property <bool> enabled: true;
+    callback toggled(bool);
+    width: 152px; height: 152px;
+
+    Text { x: 2px; y: 2px; width: 56px; text: "Collapsed"; font-size: Theme.font-micro; color: Theme.mute; horizontal-alignment: center; }
+    Rectangle { x: 29px; y: 16px; width: 1px; height: 12px; background: Theme.faint; }
+    // the static "collapsed" specimen: it only illustrates the resting look and is not interactive
+    Squircle {
+        x: 10px; y: 32px; width: 38px; height: 38px; paint: Theme.surface-hi;
+        Icon { x: 7px; y: 7px; size: 24px; d: Icons.chevron-down; tint: Theme.white; }
+    }
+
+    Text { x: 66px; y: 2px; width: 62px; text: "Expanded"; font-size: Theme.font-micro; color: Theme.mute; horizontal-alignment: center; }
+    Rectangle { x: 97px; y: 16px; width: 1px; height: 12px; background: Theme.faint; }
+    Squircle {
+        x: 78px; y: 32px; width: 38px; height: 38px;
+        paint: root.expanded ? Theme.accent : Theme.surface-hi;
+        animate paint { duration: Theme.duration-fast; }
+        opacity: root.enabled ? 1 : 0.5;
+        Icon {
+            x: 7px; y: 7px; size: 24px; d: Icons.chevron-down; tint: Theme.white;
+            transform-rotation: root.expanded ? 180deg : 0deg;
+            animate transform-rotation { duration: Theme.duration-base; easing: Theme.ease-spring; }
+        }
+        Pressable { enabled: root.enabled; ring-corner: 12px; accessible-label: "Disclosure"; accessible-expanded: root.expanded; clicked => { root.expanded = !root.expanded; root.toggled(root.expanded); } }
+    }
+
+    // Revealed content box left-aligned with the Expanded squircle button (x: 78px)
+    Rectangle {
+        x: 78px; y: 78px; width: 70px; height: root.expanded ? 58px : 0px;
+        border-radius: Theme.radius-md; background: Theme.surface;
+        border-width: root.expanded ? 1px : 0px; border-color: Theme.subtle;
+        clip: true;
+        animate height { duration: Theme.duration-base; easing: Theme.ease-spring; }
+        // pinned to the top of the clip window, so the spring overshoot never floats the content
+        Rectangle { y: 0px; height: 58px;
+            for r in 3: Rectangle {
+                visible: root.placeholder;
+                x: 8px; y: 12px + r * 14px; width: 52px - r * 10px; height: 6px;
+                border-radius: 3px; background: Theme.surface-hi;
+            }
+            @children
+        }
+    }
+}
+
+export component CheckboxTree inherits Rectangle {
+    in-out property <bool> c1: false;
+    in-out property <bool> c2: true;
+    in-out property <bool> c3: true;
+    in-out property <bool> c4: false;
+    in-out property <bool> c5: true;
+    in-out property <bool> c6: false;
+    in property <[string]> labels: ["Checkbox Label", "Checkbox Label", "Checkbox Label", "Checkbox Label", "Checkbox Label", "Checkbox Label", "Checkbox Label"];
+    in property <bool> dark: true;
+    in property <bool> enabled: true;
+
+    width: 148px; height: 152px;
+    accessible-role: groupbox; accessible-label: root.labels[0];
+
+    MalvaCheckbox {
+        x: 6px; y: 0px; text: root.labels[0]; dark: root.dark; enabled: root.enabled; font-family: Theme.font-family;
+        auto-toggle: false;
+        checked: root.c1 && root.c2 && root.c3;
+        indeterminate: (root.c1 || root.c2 || root.c3) && !(root.c1 && root.c2 && root.c3);
+        toggled(v) => { root.c1 = v; root.c2 = v; root.c3 = v; }
+    }
+    MalvaCheckbox { x: 24px; y: 21px; text: root.labels[1]; dark: root.dark; enabled: root.enabled; font-family: Theme.font-family; checked <=> root.c1; }
+    MalvaCheckbox { x: 24px; y: 42px; text: root.labels[2]; dark: root.dark; enabled: root.enabled; font-family: Theme.font-family; checked <=> root.c2; }
+    MalvaCheckbox { x: 24px; y: 63px; text: root.labels[3]; dark: root.dark; enabled: root.enabled; font-family: Theme.font-family; checked <=> root.c3; }
+    MalvaCheckbox { x: 6px; y: 84px; text: root.labels[4]; dark: root.dark; enabled: root.enabled; font-family: Theme.font-family; checked <=> root.c4; }
+    MalvaCheckbox { x: 6px; y: 105px; text: root.labels[5]; dark: root.dark; enabled: root.enabled; font-family: Theme.font-family; checked <=> root.c5; }
+    MalvaCheckbox { x: 6px; y: 126px; text: root.labels[6]; dark: root.dark; enabled: root.enabled; font-family: Theme.font-family; checked <=> root.c6; }
+}

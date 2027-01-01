@@ -1,0 +1,46 @@
+// sheet.slint — bottom sheet with a draggable grabber, two detents (medium / large) and Cancel / Done.
+// Place it over a host surface; content goes in the body below the header (y = 0 is just under it).
+// Cancel fires `cancelled`, Done fires `done`; both then close the sheet and fire `dismissed` (so a plain close handler still works).
+// Dragging the grabber down past the first detent also dismisses it. The Cancel / Done targets are at least 44 × 36 px.
+import { Theme } from "global.slint";
+
+export component Sheet inherits Rectangle {
+    in-out property <bool> presented: false;
+    in-out property <int> detent: 0;
+    in property <length> medium: 88px;
+    in property <length> large: 130px;
+    in property <string> title;
+    in property <string> cancel-label: "Cancel";
+    in property <string> done-label: "Done";
+    callback cancelled();
+    callback done();
+    callback dismissed();
+    property <length> sh: detent == 0 ? medium : large;
+    property <length> drag: 0px;
+    property <length> y0: 0px;
+    animate sh { duration: Theme.duration-slow; easing: Theme.ease-spring; }
+    function dismiss() { presented = false; detent = 0; root.dismissed(); }
+    Rectangle { x: 0px; y: presented ? parent.height - sh + drag : parent.height + 4px; width: parent.width; height: sh + 24px; border-radius: 18px; background: Theme.surface-hi;
+        animate y { duration: ga.pressed ? 0ms : Theme.duration-slower; easing: Theme.ease-spring; }
+        accessible-role: groupbox; accessible-label: root.title;
+        Rectangle { x: (parent.width - 36px) / 2; y: 6px; width: 36px; height: 4px; border-radius: 2px; background: Theme.faint; }
+        Text { x: 12px; y: 24px; width: 44px; height: 18px; text: cancel-label; font-size: Theme.font-footnote; color: Theme.accent; vertical-alignment: center; overflow: elide;
+            TouchArea { x: -8px; y: -9px; width: parent.width + 16px; height: parent.height + 18px; mouse-cursor: MouseCursor.pointer; accessible-role: button; accessible-label: cancel-label;
+                accessible-action-default => { root.cancelled(); dismiss(); } clicked => { root.cancelled(); dismiss(); } } }
+        Text { x: 52px; y: 24px; width: max(0px, parent.width - 104px); height: 18px; text: title; font-size: Theme.font-footnote; font-weight: Theme.weight-semibold; color: Theme.ink; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
+        Text { x: parent.width - 60px; y: 24px; width: 48px; height: 18px; text: done-label; font-size: Theme.font-footnote; font-weight: Theme.weight-semibold; color: Theme.accent; horizontal-alignment: right; vertical-alignment: center; overflow: elide;
+            TouchArea { x: -8px; y: -9px; width: parent.width + 16px; height: parent.height + 18px; mouse-cursor: MouseCursor.pointer; accessible-role: button; accessible-label: done-label;
+                accessible-action-default => { root.done(); dismiss(); } clicked => { root.done(); dismiss(); } } }
+        Rectangle { x: 0px; y: 50px; width: parent.width; height: parent.height - 50px; @children }
+    }
+    ga := TouchArea { x: 0px; y: presented ? parent.height - sh : parent.height + 4px; width: parent.width; height: 18px; visible: presented;
+        pointer-event(e) => {
+            if (e.kind == PointerEventKind.down) { y0 = self.mouse-y; }
+            if (e.kind == PointerEventKind.up) {
+                let dy = self.mouse-y - y0; drag = 0px;
+                if (dy < -10px) { detent = 1; } else if (dy > 10px) { if (detent == 1) { detent = 0; } else { dismiss(); } }
+            }
+            if (e.kind == PointerEventKind.cancel) { drag = 0px; }
+        }
+        moved => { if (self.pressed) { drag = max(-14px, min(48px, self.mouse-y - y0)); } } }
+}

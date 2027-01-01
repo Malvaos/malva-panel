@@ -1,0 +1,43 @@
+// window.slint — a desktop window frame: title bar, traffic lights (coloured while active, grey when not) and a content area.
+// The traffic lights are keyboard buttons with accessible names; a long title is elided between them and the right edge.
+import { Theme } from "global.slint";
+import { Icon, Icons } from "icons.slint";
+import { Pressable } from "pressable.slint";
+
+export component TrafficLight inherits Rectangle {
+    in property <color> tint;
+    in property <string> glyph;
+    in property <string> label;
+    in property <bool> active: true;
+    in property <bool> hint: false;
+    out property <bool> hovered: hit.hovered;
+    callback clicked();
+    width: 12px; height: 12px; border-radius: Theme.radius-sm; background: active ? tint : Theme.faint;
+    Icon { x: 0px; y: 0px; size: 12px; d: glyph; tint: Theme.tile; visible: hint && active; }
+    hit := Pressable { ring-corner: Theme.radius-sm; accessible-label: root.label; clicked => { root.clicked(); } }
+}
+
+export component WindowFrame inherits Rectangle {
+    in property <string> title: "Untitled";
+    in property <bool> active: true;
+    in property <bool> shown: true;
+    in property <length> title-height: 38px;
+    callback close-requested();
+    callback minimize-requested();
+    callback zoom-requested();
+    width: 304px; height: 150px;
+    Rectangle { border-radius: 14px; background: Theme.surface; transform-scale: shown ? 1 : 0;
+        animate transform-scale { duration: Theme.duration-slow; easing: Theme.ease-spring; }
+        drop-shadow-blur: 30px; drop-shadow-color: Theme.shadow; drop-shadow-offset-y: 10px;
+        Rectangle { border-radius: 14px; clip: true;
+            Rectangle { x: 0px; y: 0px; width: parent.width; height: title-height; background: Theme.surface-hi; }
+            Text { x: 74px; y: 0px; width: max(0px, parent.width - 148px); height: title-height; text: title; font-size: Theme.font-footnote; font-weight: Theme.weight-semibold; color: active ? Theme.ink : Theme.mute;
+                horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
+            Rectangle { x: 14px; y: (title-height - 12px) / 2; width: 52px; height: 12px;
+                property <bool> over: l0.hovered || l1.hovered || l2.hovered;
+                l0 := TrafficLight { x: 0px; tint: Theme.traffic-close; glyph: Icons.win-close; label: "Close"; active: root.active; hint: over; clicked => { root.close-requested(); } }
+                l1 := TrafficLight { x: 20px; tint: Theme.traffic-minimize; glyph: Icons.win-minimize; label: "Minimize"; active: root.active; hint: over; clicked => { root.minimize-requested(); } }
+                l2 := TrafficLight { x: 40px; tint: Theme.traffic-zoom; glyph: Icons.win-zoom; label: "Zoom"; active: root.active; hint: over; clicked => { root.zoom-requested(); } } }
+            Rectangle { x: 0px; y: title-height; width: parent.width; height: parent.height - title-height; @children }
+        } }
+}

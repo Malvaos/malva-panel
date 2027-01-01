@@ -1,0 +1,12 @@
+import { Theme } from "@malva/malva.slint";
+// The panel surface: the toolkit's tile colour, capsule-card radius, hairline border and large soft shadow.
+export component PopCard inherits Rectangle {
+    in property <length> pw: 320px;
+    in property <length> gap: 8px;
+    width: root.pw;
+    height: lay.preferred-height;
+    border-radius: Theme.radius-card; background: Theme.tile;
+    border-width: 1px; border-color: Theme.surface-hi;
+    drop-shadow-blur: 40px; drop-shadow-offset-y: 16px; drop-shadow-color: Theme.shadow-strong;
+    lay := VerticalLayout { padding: 12px; spacing: root.gap; @children }
+}

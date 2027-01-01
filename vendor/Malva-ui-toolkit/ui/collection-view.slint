@@ -1,0 +1,105 @@
+// collection-view.slint — a real scrolling media-grid CollectionView with a live scroll indicator.
+// The grid has `count` thumbnails and as many columns as fit the width (four at the default 304 px); it scrolls with the wheel,
+// by dragging, or by the keyboard, and `scroll-pos` (0…1) follows the content. Tap a thumbnail to select it, double-tap or press
+// Return to activate it (`activated`). Keyboard (Tab to focus): ← → ↑ ↓ move, Home / End jump; the selection is always scrolled into view.
+import { Theme } from "global.slint";
+
+component MediaThumb inherits Rectangle {
+    in property <bool> active: false;
+    width: 58px; height: 48px; border-radius: Theme.radius-md;
+    background: root.active ? Theme.accent : Theme.white;
+    border-width: root.active ? 2px : 0px; border-color: Theme.white;
+
+    Rectangle {
+        x: 4px; y: 4px; width: 50px; height: 40px; border-radius: 5px;
+        background: root.active ? Theme.accent-tint : Theme.surface-hi; clip: true;
+        // Sun circle
+        Rectangle { x: 10px; y: 8px; width: 10px; height: 10px; border-radius: 5px; background: Theme.white; }
+        // Mountains polygon
+        Path {
+            width: 50px; height: 40px; viewbox-width: 50; viewbox-height: 40;
+            fill: Theme.white;
+            commands: "M 0 40 L 14 23 L 24 32 L 36 17 L 50 34 L 50 40 Z";
+        }
+    }
+}
+
+export component CollectionView inherits Rectangle {
+    in property <int> count: 8;
+    in-out property <int> selected: 2;
+    in property <bool> enabled: true;
+    out property <float> scroll-pos: max-scroll > 0px ? max(0, min(1, (0px - flick.content-y) / max-scroll)) : 0;
+    out property <int> columns: max(1, Math.floor((root.width - 24px) / 68px));
+    callback picked(int);
+    callback activated(int);
+
+    property <int> rows: Math.ceil(root.count / root.columns);
+    property <length> content-h: 18px + root.rows * 62px - 14px + 18px;
+    property <length> max-scroll: max(0px, content-h - root.height);
+    property <bool> kbd: false;
+    function pick(i: int) {
+        if (root.enabled && i >= 0 && i < root.count) {
+            root.selected = i; root.picked(i);
+            // scroll the selected thumbnail into view; the first and last row go all the way to the edge
+            let r = Math.floor(i / root.columns);
+            let top = 18px + r * 62px;
+            if (r == 0) { flick.content-y = 0px; }
+            else if (r == root.rows - 1) { flick.content-y = 0px - root.max-scroll; }
+            else if (top - 10px < -flick.content-y) { flick.content-y = 0px - (top - 10px); }
+            else if (top + 48px + 10px > -flick.content-y + root.height) { flick.content-y = 0px - (top + 48px + 10px - root.height); }
+        }
+    }
+    width: 304px; height: 152px; border-radius: Theme.radius-2xl; background: Theme.surface; clip: true;
+    opacity: root.enabled ? 1 : 0.5;
+    accessible-role: list; accessible-label: "Collection"; accessible-enabled: root.enabled;
+
+    flick := Flickable {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        content-height: root.content-h;
+        for i in root.count: Rectangle {
+            property <int> gx: mod(i, root.columns);
+            property <int> gy: Math.floor(i / root.columns);
+            x: 14px + gx * 68px;
+            y: 18px + gy * 62px;
+            width: 58px; height: 48px;
+            accessible-role: list-item; accessible-label: "Item \{i + 1}"; accessible-checkable: true; accessible-checked: root.selected == i;
+            accessible-action-default => { root.pick(i); }
+            MediaThumb { active: root.selected == i; }
+            TouchArea {
+                enabled: root.enabled; mouse-cursor: MouseCursor.pointer;
+                clicked => { root.pick(i); fs.focus(); }
+                double-clicked => { root.activated(i); }
+            }
+        }
+    }
+
+    // Scroll indicator on the right edge: shown only when there is something to scroll, sized and placed from the real content
+    Rectangle {
+        visible: root.max-scroll > 0px;
+        x: parent.width - 13px; y: 14px; width: 5px; height: parent.height - 28px; border-radius: 2.5px; background: Theme.recede;
+        Rectangle {
+            property <length> th: max(24px, parent.height * root.height / root.content-h);
+            x: 0px; y: root.scroll-pos * (parent.height - self.height); width: 5px; height: th; border-radius: 2.5px;
+            background: Theme.white.with-alpha(0.75);
+        }
+    }
+
+    // keyboard focus ring, inset
+    Rectangle { border-radius: root.border-radius; border-width: 2px; border-color: Theme.accent.with-alpha(0.65); background: transparent;
+        opacity: root.kbd && root.enabled ? 1 : 0; animate opacity { duration: 90ms; easing: ease-out; } }
+    fs := FocusScope {
+        enabled: root.enabled; focus-on-click: false;
+        focus-gained(reason) => { root.kbd = reason == FocusReason.tab-navigation; }
+        focus-lost => { root.kbd = false; }
+        key-pressed(e) => {
+            if (e.text == Key.RightArrow) { root.pick(min(root.count - 1, root.selected + 1)); return accept; }
+            if (e.text == Key.LeftArrow) { root.pick(max(0, root.selected - 1)); return accept; }
+            if (e.text == Key.DownArrow) { root.pick(root.selected + root.columns < root.count ? root.selected + root.columns : root.selected); return accept; }
+            if (e.text == Key.UpArrow) { root.pick(root.selected - root.columns >= 0 ? root.selected - root.columns : root.selected); return accept; }
+            if (e.text == Key.Home) { root.pick(0); return accept; }
+            if (e.text == Key.End) { root.pick(root.count - 1); return accept; }
+            if (e.text == Key.Return || e.text == " ") { root.activated(root.selected); return accept; }
+            return reject;
+        }
+    }
+}

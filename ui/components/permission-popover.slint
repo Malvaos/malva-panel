@@ -1,0 +1,13 @@
+import { Theme, Label } from "@malva/malva.slint";
+import { PopCard } from "pop-card.slint";
+import { PopoverHeader } from "popover-header.slint";
+import { PermissionRow } from "permission-row.slint";
+import { Permission } from "../types.slint";
+// The camera and the microphone while a program is using them.
+export component PermissionPopover inherits PopCard {
+    in property <[Permission]> items;
+    pw: 330px;
+    PopoverHeader { title: root.items.length > 0 ? "In use right now" : "Privacy"; }
+    for p in root.items : PermissionRow { glyph: p.glyph; title: p.label; app: p.app; }
+    if root.items.length == 0 : Label { height: 56px; text: "Nothing is using your camera or microphone"; color: Theme.mute; horizontal-alignment: center; vertical-alignment: center; wrap: word-wrap; }
+}

@@ -1,0 +1,36 @@
+// tone.slint — the semantic colours of status. Banners, badges and toasts use them; `accent` is the brand's own colour.
+import { Theme } from "global.slint";
+
+export enum Tone { neutral, accent, success, warning, danger, info }
+
+// The colours of a tone: the fill (soft), the text drawn on that fill (text), the strong colour, and the Malva glyph that
+// stands for it.
+export global ToneColors {
+    pure public function soft(t: Tone) -> color {
+        return t == Tone.accent ? Theme.accent.with-alpha(Theme.dark ? 0.24 : 0.14)
+            : t == Tone.success ? Theme.success-soft
+            : t == Tone.warning ? Theme.warning-soft
+            : t == Tone.danger ? Theme.danger-soft
+            : t == Tone.info ? Theme.info-soft
+            : Theme.line;
+    }
+    pure public function text(t: Tone) -> color {
+        return t == Tone.accent ? Theme.accent
+            : t == Tone.success ? Theme.success-text
+            : t == Tone.warning ? Theme.warning-text
+            : t == Tone.danger ? Theme.danger-text
+            : t == Tone.info ? Theme.info-text
+            : Theme.text-2;
+    }
+    pure public function strong(t: Tone) -> color {
+        return t == Tone.accent ? Theme.accent
+            : t == Tone.success ? Theme.success
+            : t == Tone.warning ? Theme.warning
+            : t == Tone.danger ? Theme.danger
+            : t == Tone.info ? Theme.info
+            : Theme.muted;
+    }
+    pure public function glyph(t: Tone) -> string {
+        return t == Tone.success ? "success" : t == Tone.warning ? "alert" : t == Tone.danger ? "error" : t == Tone.info ? "info" : t == Tone.accent ? "sparkle" : "info";
+    }
+}

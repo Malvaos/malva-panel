@@ -1,0 +1,49 @@
+import { Theme, Slider } from "@malva/malva.slint";
+import { PopCard } from "pop-card.slint";
+import { ConnectivityTile } from "connectivity-tile.slint";
+import { ToggleCard } from "toggle-card.slint";
+import { SliderCard } from "slider-card.slint";
+import { MediaCard } from "media-card.slint";
+import { BatteryCard } from "battery-card.slint";
+// macOS-style Control Center from the toolkit's own pieces: RoundToggles, Switches, capsule Sliders, ProgressBar.
+// Cards for hardware the computer does not have (backlight, battery) or a player that is not running are left out.
+export component ControlCenterPopover inherits PopCard {
+    in-out property <float> brightness: 0.7;
+    in-out property <float> volume: 0.4;
+    in-out property <bool> dnd;
+    in-out property <bool> airplane;
+    in-out property <bool> wifi: true;
+    in-out property <bool> bluetooth: true;
+    in-out property <bool> cellular;
+    in property <bool> wifi-present: true;
+    in property <bool> bluetooth-present: true;
+    in property <bool> cellular-present;
+    in property <bool> has-brightness: true;
+    in property <bool> has-battery: true;
+    in property <float> battery-level: 0.86;
+    in property <string> battery-text: "86%";
+    in property <bool> battery-low;
+    in property <bool> has-media: true;
+    in property <string> media-title: "Dusk Garden";
+    in property <string> media-artist: "Malva Ensemble";
+    in property <bool> media-playing: true;
+    callback radio(string);
+    callback brightness-edited(float);
+    callback volume-edited(float);
+    callback media(string);
+    callback dnd-changed(bool);
+    callback dark-changed(bool);
+    pw: 340px;
+    HorizontalLayout { spacing: 8px;
+        ConnectivityTile { airplane <=> root.airplane; wifi <=> root.wifi; bluetooth <=> root.bluetooth; cellular <=> root.cellular;
+            wifi-present: root.wifi-present; bluetooth-present: root.bluetooth-present; cellular-present: root.cellular-present; toggled(n) => { root.radio(n); } }
+        VerticalLayout { spacing: 8px; horizontal-stretch: 1;
+            ToggleCard { glyph: "moon"; title: "Focus"; on <=> root.dnd; toggled(v) => { root.dnd-changed(v); } }
+            ToggleCard { glyph: "dark-mode"; title: "Dark mode"; on: Theme.dark; toggled(v) => { Theme.dark = v; root.dark-changed(v); } }
+        }
+    }
+    if root.has-brightness : SliderCard { glyph: "sun"; title: "Display"; value <=> root.brightness; edited(v) => { root.brightness-edited(v); } }
+    SliderCard { glyph: "speaker"; title: "Sound"; value <=> root.volume; edited(v) => { root.volume-edited(v); } }
+    if root.has-media : MediaCard { title: root.media-title; artist: root.media-artist; playing: root.media-playing; action(a) => { root.media(a); } }
+    if root.has-battery : BatteryCard { level: root.battery-level; text: root.battery-text; low: root.battery-low; }
+}

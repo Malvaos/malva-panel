@@ -1,0 +1,40 @@
+// checkbox.slint — Checkbox (squircle) and RadioButton (circle), plus desktop MalvaCheckbox, MalvaRadio and MalvaRadioGroup.
+// Both have a disabled state, keyboard focus (Tab, then Space / Return) and an accessible role.
+import { Theme } from "global.slint";
+import { Icon, Icons } from "icons.slint";
+import { Squircle } from "shapes.slint";
+import { Pressable } from "pressable.slint";
+export { MalvaControlSize, MalvaStyle, ControlSize, ForceState } from "malva-style.slint";
+export { MalvaCheckbox } from "malva-checkbox.slint";
+export { MalvaRadio, MalvaRadioGroup } from "malva-radio.slint";
+export { AppleControlSize, AppleStyle } from "apple-style.slint";
+export { AppleCheckbox } from "apple-checkbox.slint";
+export { AppleRadio, AppleRadioGroup } from "apple-radio.slint";
+
+export component Checkbox inherits Rectangle {
+    in-out property <bool> on: false;
+    in property <bool> enabled: true;
+    in property <string> label;
+    callback toggled(bool);
+    width: 24px; height: 24px;
+    opacity: root.enabled ? 1 : 0.4;
+    Squircle { paint: on ? Theme.accent : Theme.surface-hi; animate paint { duration: Theme.duration-fast; } }
+    Icon { d: Icons.check; size: 24px; tint: Theme.white; opacity: on ? 1 : 0; animate opacity { duration: Theme.duration-fast; } }
+    hit := Pressable { enabled: root.enabled; ring-corner: Theme.radius-md;
+        accessible-role: checkbox; accessible-checkable: true; accessible-checked: root.on; accessible-label: root.label;
+        clicked => { root.on = !root.on; root.toggled(root.on); } }
+}
+
+export component RadioButton inherits Rectangle {
+    in property <bool> on: false;
+    in property <bool> enabled: true;
+    in property <string> label;
+    callback clicked();
+    width: 24px; height: 24px; border-radius: Theme.radius-xl; border-width: 2px;
+    border-color: on ? Theme.accent : Theme.faint; background: on ? Theme.accent : Theme.clear; animate background, border-color { duration: Theme.duration-fast; }
+    opacity: root.enabled ? 1 : 0.4;
+    Rectangle { width: 8px; height: 8px; border-radius: Theme.radius-xs; background: Theme.white; transform-scale: on ? 1 : 0; animate transform-scale { duration: Theme.duration-base; easing: Theme.ease-spring; } }
+    hit := Pressable { enabled: root.enabled; ring-corner: Theme.radius-xl;
+        accessible-role: radio-button; accessible-checkable: true; accessible-checked: root.on; accessible-label: root.label;
+        clicked => { root.clicked(); } }
+}

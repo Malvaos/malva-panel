@@ -1,0 +1,83 @@
+// buttons.slint — capsule Button (5 kinds), IconButton, CircleButton and the small ClearButton.
+// Every button has hover, pressed, keyboard-focus (Tab, then Space / Return) and disabled states, and an accessible role.
+import { Theme } from "global.slint";
+import { Icon, Icons } from "icons.slint";
+import { Pressable } from "pressable.slint";
+import { Glyph } from "malva-icons.slint";
+import { Spinner } from "progress.slint";
+
+export enum ButtonKind { primary, secondary, tinted, destructive, critical }
+
+export component Button inherits Rectangle {
+    in property <string> label;
+    // A Malva glyph (see icons/ICONS.md) drawn before the label.
+    in property <string> icon;
+    in property <ButtonKind> kind: ButtonKind.primary;
+    in property <bool> enabled: true;
+    // false: the 144 x 48 capsule. true: 36 px high and as wide as its label, for dialogs, sheets and toolbars.
+    in property <bool> compact: false;
+    // Work is under way: a spinner takes the glyph's place and presses are ignored.
+    in property <bool> busy: false;
+    // For specimen sheets and design previews: draw a state without a pointer or a key.
+    in property <bool> force-hover: false;
+    in property <bool> force-pressed: false;
+    in property <bool> force-focus: false;
+    callback clicked();
+    property <color> base: kind == ButtonKind.secondary ? Theme.mute : (kind == ButtonKind.destructive || kind == ButtonKind.critical ? Theme.danger : Theme.accent);
+    property <bool> filled: kind == ButtonKind.primary || kind == ButtonKind.critical;
+    // the label on a filled button is white; on the others it is the base colour, lighter on dark and deeper on light
+    property <color> ink: filled ? Theme.white : (Theme.dark ? base.brighter(0.5) : base.darker(0.35));
+    property <length> ico: root.icon != "" || root.busy ? 24px : 0px;
+    property <length> label-w: min(lbl.preferred-width, root.width - 24px - root.ico);
+    width: compact ? lbl.preferred-width + root.ico + 36px : 144px;
+    height: compact ? 36px : 48px;
+    border-radius: self.height / 2;
+    background: filled ? base : (Theme.dark ? base.mix(Theme.tile, 0.2) : base.with-alpha(0.15));
+    opacity: root.enabled ? 1 : 0.4;
+    transform-scale: hit.pressed ? 0.95 : 1; animate transform-scale { duration: Theme.duration-fast; easing: ease-out; }
+    // hover wash
+    Rectangle { border-radius: root.border-radius; background: Theme.white.with-alpha(0.08); opacity: hit.hovered && !hit.pressed ? 1 : 0; animate opacity { duration: Theme.duration-fast; } }
+    Spinner { visible: root.busy; size: 18px; ink: root.ink; x: (root.width - root.ico - root.label-w) / 2; y: (root.height - self.height) / 2; }
+    Glyph { visible: root.icon != "" && !root.busy; name: root.icon; tint: root.ink; size: 18px; x: (root.width - root.ico - root.label-w) / 2; y: (root.height - self.height) / 2; }
+    lbl := Text { x: (root.width - root.ico - root.label-w) / 2 + root.ico; width: root.label-w; height: root.height; text: label; font-size: Theme.font-subhead; font-weight: Theme.weight-semibold; color: root.ink;
+        overflow: elide; horizontal-alignment: center; vertical-alignment: center; }
+    hit := Pressable { enabled: root.enabled && !root.busy; ring-corner: root.height / 2; accessible-label: root.label;
+        force-hover: root.force-hover; force-pressed: root.force-pressed; force-focus: root.force-focus; clicked => { root.clicked(); } }
+}
+
+export component IconButton inherits Rectangle {
+    in property <string> d;
+    in property <string> label;
+    in property <bool> active: false;
+    in property <bool> enabled: true;
+    in property <color> idle: Theme.surface;
+    in property <color> tint: Theme.ink;
+    callback clicked();
+    width: 32px; height: 32px; border-radius: Theme.radius-lg;
+    background: active ? Theme.accent : (hit.hovered ? Theme.surface-hi : idle); animate background { duration: Theme.duration-base; }
+    opacity: root.enabled ? 1 : 0.4;
+    Icon { x: 4px; y: 4px; size: 24px; d: d; tint: tint; }
+    hit := Pressable { enabled: root.enabled; ring-corner: Theme.radius-lg; accessible-label: root.label; clicked => { root.clicked(); } }
+}
+
+export component CircleButton inherits Rectangle {
+    in property <string> d;
+    in property <string> label;
+    in property <bool> enabled: true;
+    callback clicked();
+    width: 54px; height: 54px; border-radius: self.width / 2;
+    background: hit.hovered ? Theme.surface-hi : Theme.surface; animate background { duration: Theme.duration-base; }
+    opacity: root.enabled ? 1 : 0.4;
+    transform-scale: hit.pressed ? 0.94 : 1; animate transform-scale { duration: Theme.duration-fast; easing: ease-out; }
+    Icon { x: 15px; y: 15px; d: d; tint: Theme.ink; }
+    hit := Pressable { enabled: root.enabled; ring-corner: root.width / 2; accessible-label: root.label; clicked => { root.clicked(); } }
+}
+
+export component ClearButton inherits Rectangle {
+    in property <bool> enabled: true;
+    callback clicked();
+    width: 20px; height: 20px; border-radius: Theme.radius-lg; background: hit.hovered ? Theme.mute : Theme.faint; animate background { duration: Theme.duration-fast; }
+    Icon { x: 4px; y: 4px; size: 12px; d: Icons.close; tint: Theme.tile; }
+    // pointer only: it lives inside a text field, which keeps the keyboard focus
+    hit := Pressable { keyboard: false; enabled: root.enabled; ring-corner: Theme.radius-lg; accessible-label: "Clear"; clicked => { root.clicked(); } }
+}

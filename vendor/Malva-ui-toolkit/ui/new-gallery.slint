@@ -1,0 +1,69 @@
+// new-gallery.slint — 4x4 showcase of the 16 newest Malva components (action sheet … checkbox tree).
+import { ActionSheet, AppShortcuts, Button, ButtonKind, CheckboxTree, CollectionView, ColorWell, ColumnView, DigitEntry, GroupBox, HomeWidgets, ImageView, ImageWell, LiveActivity, Lockup, OutlineView, Overline, PanelWindow, PathControl, StandaloneDisclosure, TabView, Theme, VirtualKeyboard, WatchComplications } from "kit.slint";
+
+component Tile inherits Rectangle {
+    in property <string> title;
+    width: 352px; height: 204px; border-radius: Theme.radius-card; background: Theme.tile;
+    Overline { x: 22px; y: 15px; text: title; }
+    @children
+}
+
+export component Demo inherits Window {
+    init => { Theme.dark = true; }   // the showcase is drawn on the dark surfaces
+    default-font-family: Theme.font-family;
+    width: 1532px; height: 940px; background: Theme.page;
+
+    // Row 1 (y: 32px)
+    Tile { x: 32px; y: 32px; title: "ACTION SHEET";
+        act-sheet := ActionSheet { x: 54px; y: 38px; picked: "Action 1"; }
+        Text { x: 222px; y: 13px; width: 108px; text: act-sheet.picked; font-size: Theme.font-body; font-weight: Theme.weight-semibold; color: Theme.accent; horizontal-alignment: right; } }
+    Tile { x: 404px; y: 32px; title: "APP SHORTCUTS";
+        shortcuts := AppShortcuts { x: 24px; y: 52px; selected: 1; }
+        Text { x: 222px; y: 13px; width: 108px; text: ["Notes", "New Note", "Agenda", "Dogs"][shortcuts.selected]; font-size: Theme.font-body; font-weight: Theme.weight-semibold; color: Theme.accent; horizontal-alignment: right; } }
+    Tile { x: 776px; y: 32px; title: "COLOR WELL";
+        cwell := ColorWell { x: 24px; y: 40px; selected: 0; open: true; } }
+    Tile { x: 1148px; y: 32px; title: "DIGIT ENTRY";
+        digits := DigitEntry { x: 24px; y: 40px; }
+        Text { x: 222px; y: 13px; width: 108px; text: digits.code; font-size: Theme.font-body; font-weight: Theme.weight-semibold; color: Theme.accent; horizontal-alignment: right; } }
+
+    // Row 2 (y: 256px)
+    Tile { x: 32px; y: 256px; title: "COLUMN VIEW";
+        col-view := ColumnView { x: 24px; y: 40px; }
+        Text { x: 222px; y: 13px; width: 108px; text: col-view.selected-file; font-size: Theme.font-body; font-weight: Theme.weight-semibold; color: Theme.accent; horizontal-alignment: right; } }
+    Tile { x: 404px; y: 256px; title: "OUTLINE VIEW";
+        out-view := OutlineView { x: 24px; y: 40px; } }
+    Tile { x: 776px; y: 256px; title: "PATH CONTROL";
+        path-ctl := PathControl { x: 24px; y: 40px; }
+        Text { x: 222px; y: 13px; width: 108px; text: path-ctl.current-segment; font-size: Theme.font-body; font-weight: Theme.weight-semibold; color: Theme.accent; horizontal-alignment: right; } }
+    Tile { x: 1148px; y: 256px; title: "TAB VIEW · PANEL";
+        TabView { x: 22px; y: 42px; }
+        panel := PanelWindow { x: 210px; y: 50px; }
+        // the panel's close dot really closes it, so offer the way back
+        Button { x: 200px; y: 92px; width: 126px; height: 34px; label: "Show Inspector"; kind: ButtonKind.tinted; visible: !panel.open; clicked => { panel.open = true; } } }
+
+    // Row 3 (y: 480px)
+    Tile { x: 32px; y: 480px; title: "COLLECTION · SCROLL";
+        coll := CollectionView { x: 24px; y: 40px; count: 12; }
+        Text { x: 222px; y: 13px; width: 108px; text: "Item #\{coll.selected + 1}"; font-size: Theme.font-body; font-weight: Theme.weight-semibold; color: Theme.accent; horizontal-alignment: right; } }
+    Tile { x: 404px; y: 480px; title: "IMAGE VIEW · WELL";
+        ImageView { x: 24px; y: 48px; }
+        ImageWell { x: 190px; y: 48px; } }
+    Tile { x: 776px; y: 480px; title: "BOX · LOCKUP";
+        GroupBox { x: 22px; y: 44px; }
+        Lockup { x: 200px; y: 44px; } }
+    Tile { x: 1148px; y: 480px; title: "VIRTUAL KEYBOARD";
+        vkbd := VirtualKeyboard { x: 24px; y: 40px; init => { self.type("9"); self.type("4"); self.type("1"); } }
+        Text { x: 222px; y: 13px; width: 108px; text: vkbd.dialed; font-size: Theme.font-body; font-weight: Theme.weight-semibold; color: Theme.accent; horizontal-alignment: right; } }
+
+    // Row 4 (y: 704px)
+    Tile { x: 32px; y: 704px; title: "LIVE ACTIVITIES";
+        live := LiveActivity { x: 24px; y: 40px; } }
+    Tile { x: 404px; y: 704px; title: "COMPLICATIONS";
+        WatchComplications { x: 24px; y: 40px; } }
+    Tile { x: 776px; y: 704px; title: "WIDGETS";
+        HomeWidgets { x: 24px; y: 40px; } }
+    Tile { x: 1148px; y: 704px; title: "DISCLOSURE · ALIGNMENT";
+        StandaloneDisclosure { x: 20px; y: 42px; }
+        Rectangle { x: 174px; y: 46px; width: 1px; height: 136px; background: Theme.surface-hi; }
+        CheckboxTree { x: 184px; y: 42px; } }
+}

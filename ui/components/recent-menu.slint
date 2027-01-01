@@ -1,0 +1,18 @@
+import { MenuList, Entry, MenuNav } from "@malva/malva.slint";
+// Recent Items: the files opened lately, chosen from the Malva menu.
+export component RecentMenu inherits MenuList {
+    callback picked(int);
+    callback closed();
+    width: 300px;
+    pick(i) => { root.picked(i); }
+    fs := FocusScope {
+        key-pressed(e) => {
+            if (e.text == Key.Escape) { root.closed(); return accept; }
+            if (e.text == Key.DownArrow) { root.hot = MenuNav.step(root.entries, root.hot, 1); return accept; }
+            if (e.text == Key.UpArrow) { root.hot = MenuNav.step(root.entries, root.hot < 0 ? root.entries.length : root.hot, -1); return accept; }
+            if (e.text == Key.Return) { if (root.hot >= 0) { root.picked(root.hot); } return accept; }
+            reject
+        }
+    }
+    init => { fs.focus(); }
+}

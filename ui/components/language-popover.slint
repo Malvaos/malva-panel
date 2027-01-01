@@ -1,0 +1,20 @@
+import { MenuList, Entry, MenuNav } from "@malva/malva.slint";
+// The keyboard layouts, one per line with its code at the right, the current one ticked.
+export component LanguagePopover inherits MenuList {
+    in property <int> current-index;
+    callback picked(int);
+    callback closed();
+    width: 230px;
+    check: root.current-index;
+    pick(i) => { root.picked(i); }
+    fs := FocusScope {
+        key-pressed(e) => {
+            if (e.text == Key.Escape) { root.closed(); return accept; }
+            if (e.text == Key.DownArrow) { root.hot = MenuNav.step(root.entries, root.hot, 1); return accept; }
+            if (e.text == Key.UpArrow) { root.hot = MenuNav.step(root.entries, root.hot < 0 ? root.entries.length : root.hot, -1); return accept; }
+            if (e.text == Key.Return) { if (root.hot >= 0) { root.picked(root.hot); } return accept; }
+            reject
+        }
+    }
+    init => { fs.focus(); }
+}

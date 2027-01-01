@@ -1,0 +1,31 @@
+// page-dots.slint — page indicator; the current dot stretches into a capsule. Click a dot, or Tab to it and use ← →.
+import { Theme } from "global.slint";
+import { FocusRing } from "focus-ring.slint";
+
+export component PageDots inherits Rectangle {
+    in property <int> count: 5;
+    in-out property <int> current: 0;
+    callback edited(int);
+    property <int> cur: max(0, min(count - 1, current));
+    property <bool> kbd: false;
+    function go(i: int) { if (i >= 0 && i < count) { current = i; root.edited(i); } }
+    width: count * 16px + 6px; height: 8px;
+    accessible-role: tab-list;
+    FocusRing { shown: root.kbd; corner: 4px; grow: 6px; }
+    for i in count: Rectangle { x: i * 16px + (i > cur ? 14px : 0px); width: i == cur ? 22px : 8px; height: 8px; border-radius: Theme.radius-xs;
+        background: i == cur ? Theme.ink : Theme.faint; animate x, width, background { duration: Theme.duration-slow; easing: Theme.ease-spring; }
+        TouchArea { x: -4px; width: parent.width + 8px; y: -8px; height: 24px; mouse-cursor: MouseCursor.pointer;
+            accessible-role: tab; accessible-label: "Page \{i + 1}"; accessible-checkable: true; accessible-checked: i == cur;
+            accessible-action-default => { root.go(i); }
+            clicked => { root.go(i); } } }
+    fs := FocusScope {
+        focus-on-click: false;
+        focus-gained(reason) => { root.kbd = reason == FocusReason.tab-navigation; }
+        focus-lost => { root.kbd = false; }
+        key-pressed(e) => {
+            if (e.text == Key.LeftArrow) { root.go(cur - 1); return accept; }
+            if (e.text == Key.RightArrow) { root.go(cur + 1); return accept; }
+            return reject;
+        }
+    }
+}

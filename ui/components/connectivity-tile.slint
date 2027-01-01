@@ -1,0 +1,17 @@
+import { Theme, RoundToggle, Icons } from "@malva/malva.slint";
+// The toolkit's 2 x 2 connectivity tile: Airplane Mode switches the radios off. A radio the computer does not have is dimmed.
+export component ConnectivityTile inherits Rectangle {
+    in-out property <bool> airplane: false;
+    in-out property <bool> wifi: true;
+    in-out property <bool> bluetooth: true;
+    in-out property <bool> cellular: false;
+    in property <bool> wifi-present: true;
+    in property <bool> bluetooth-present: true;
+    in property <bool> cellular-present: false;
+    callback toggled(string);
+    width: 156px; height: 152px; border-radius: Theme.radius-card; background: Theme.surface;
+    RoundToggle { x: 12px; y: 12px; on <=> root.airplane; solid: true; d: Icons.airplane; label: "Airplane Mode"; toggled => { if (root.airplane) { root.wifi = false; root.bluetooth = false; root.cellular = false; } root.toggled("airplane"); } }
+    RoundToggle { x: 88px; y: 12px; on <=> root.wifi; enabled: root.wifi-present; d: Icons.wifi; label: "Wi-Fi"; toggled => { root.toggled("wifi"); } }
+    RoundToggle { x: 12px; y: 84px; on <=> root.bluetooth; enabled: root.bluetooth-present; d: Icons.bluetooth; label: "Bluetooth"; toggled => { root.toggled("bluetooth"); } }
+    RoundToggle { x: 88px; y: 84px; on <=> root.cellular; enabled: root.cellular-present; d: Icons.cellular; label: "Cellular"; toggled => { root.toggled("cellular"); } }
+}

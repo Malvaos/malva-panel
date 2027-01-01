@@ -1,0 +1,99 @@
+// column-view.slint — three-pane Miller ColumnView (folders | files | preview inspector).
+// Fully data-driven: `folders`, `files`, the preview text (`format-info`, `created`, `modified`) and the file extension are
+// properties; `folder-picked` / `file-picked` tell the host to load the next column. Long lists scroll. Labels are elided.
+// Keyboard (Tab to focus): ↑ ↓ move inside the active column, ← → switch between the folder and file column.
+import { Theme } from "global.slint";
+import { Icon, Icons } from "icons.slint";
+
+export component ColumnView inherits Rectangle {
+    in property <[string]> folders: ["Folder A", "Folder B", "Folder C"];
+    in property <[string]> files: ["Image A", "Image B", "Image C", "Image D", "Image E"];
+    in-out property <int> folder-index: 0;
+    in-out property <int> file-index: 1;
+    in property <string> file-extension: ".png";
+    in property <string> format-info: "Format – 42 MB";
+    in property <string> created: "Jan 24, 1984";
+    in property <string> modified: "Jun 6, 2022";
+    in property <bool> enabled: true;
+    out property <string> selected-file: root.file-index >= 0 && root.file-index < root.files.length ? "\{root.files[root.file-index]}\{root.file-extension}" : "";
+    callback folder-picked(int);
+    callback file-picked(int);
+
+    property <int> column: 1;                 // the column the arrow keys act on: 0 folders, 1 files
+    property <bool> kbd: false;
+    function pick-folder(i: int) { if (root.enabled && i >= 0 && i < root.folders.length) { root.column = 0; root.folder-index = i; root.folder-picked(i); } }
+    function pick-file(i: int) { if (root.enabled && i >= 0 && i < root.files.length) { root.column = 1; root.file-index = i; root.file-picked(i); } }
+
+    width: 304px; height: 152px; border-radius: Theme.radius-xl; background: Theme.surface; clip: true;
+    opacity: root.enabled ? 1 : 0.5;
+    accessible-role: list; accessible-label: "Columns"; accessible-enabled: root.enabled;
+
+    // Column 1: Folders (98 px wide so a name and its chevron keep a generous separation)
+    Rectangle {
+        x: 0px; y: 0px; width: 98px; height: parent.height; background: Theme.recede;
+        Flickable {
+            content-height: 16px + root.folders.length * 26px;
+            for f[i] in root.folders: Rectangle {
+                x: 4px; y: 8px + i * 26px; width: 90px; height: 22px; border-radius: Theme.radius-xs;
+                background: root.folder-index == i ? Theme.surface-hi : Theme.clear;
+                accessible-role: list-item; accessible-label: f; accessible-checkable: true; accessible-checked: root.folder-index == i; accessible-action-default => { root.pick-folder(i); }
+                Icon { x: 5px; y: 4px; size: 14px; d: Icons.folder; tint: Theme.accent; }
+                Text { x: 23px; width: 50px; text: f; font-size: Theme.font-micro; color: Theme.ink; vertical-alignment: center; overflow: elide; }
+                Icon { x: 76px; y: 5px; size: 11px; d: Icons.chevron-right; tint: Theme.mute; }
+                TouchArea { enabled: root.enabled; mouse-cursor: MouseCursor.pointer; clicked => { root.pick-folder(i); fs.focus(); } }
+            }
+        }
+    }
+    Rectangle { x: 98px; y: 0px; width: 1px; height: parent.height; background: Theme.line; }
+
+    // Column 2: Files
+    Rectangle {
+        x: 99px; y: 0px; width: 94px; height: parent.height; background: Theme.surface;
+        Flickable {
+            content-height: 16px + root.files.length * 26px;
+            for fl[i] in root.files: Rectangle {
+                x: 4px; y: 8px + i * 26px; width: 86px; height: 22px; border-radius: Theme.radius-xs;
+                background: root.file-index == i ? Theme.accent : Theme.clear;
+                accessible-role: list-item; accessible-label: fl; accessible-checkable: true; accessible-checked: root.file-index == i; accessible-action-default => { root.pick-file(i); }
+                Icon { x: 5px; y: 4px; size: 14px; d: Icons.photo; tint: root.file-index == i ? Theme.white : Theme.mute; }
+                Text { x: 23px; width: 59px; text: fl; font-size: Theme.font-micro; font-weight: root.file-index == i ? 600 : 400; color: Theme.ink; vertical-alignment: center; overflow: elide; }
+                TouchArea { enabled: root.enabled; mouse-cursor: MouseCursor.pointer; clicked => { root.pick-file(i); fs.focus(); } }
+            }
+        }
+    }
+    Rectangle { x: 193px; y: 0px; width: 1px; height: parent.height; background: Theme.line; }
+
+    // Column 3: Inspector preview (takes whatever width is left)
+    Rectangle {
+        x: 194px; y: 0px; width: max(0px, parent.width - 194px); height: parent.height; background: Theme.surface; clip: true;
+        Rectangle {
+            x: 12px; y: 10px; width: max(0px, parent.width - 24px); height: 50px; border-radius: Theme.radius-md; background: Theme.surface-hi;
+            Icon { x: (parent.width - 28px) / 2; y: 11px; size: 28px; d: Icons.photo; tint: Theme.ink; }
+        }
+        Text { x: 12px; y: 66px; width: max(0px, parent.width - 24px); text: root.selected-file; font-size: Theme.font-caption; font-weight: Theme.weight-semibold; color: Theme.ink; overflow: elide; }
+        Text { x: 12px; y: 81px; width: max(0px, parent.width - 24px); text: root.format-info; font-size: 9px; color: Theme.mute; overflow: elide; }
+        Text { x: 12px; y: 102px; text: "Information"; font-size: 9px; font-weight: Theme.weight-semibold; color: Theme.ink; }
+        Rectangle { x: 12px; y: 115px; width: max(0px, parent.width - 24px); height: 1px; background: Theme.line; }
+        Text { x: 12px; y: 119px; text: "Created"; font-size: 8.5px; color: Theme.mute; }
+        Text { x: 42px; y: 119px; width: max(0px, parent.width - 54px); text: root.created; font-size: 8.5px; color: Theme.ink; horizontal-alignment: right; overflow: elide; }
+        Rectangle { x: 12px; y: 132px; width: max(0px, parent.width - 24px); height: 1px; background: Theme.line; }
+        Text { x: 12px; y: 135px; text: "Modified"; font-size: 8.5px; color: Theme.mute; }
+        Text { x: 42px; y: 135px; width: max(0px, parent.width - 54px); text: root.modified; font-size: 8.5px; color: Theme.ink; horizontal-alignment: right; overflow: elide; }
+    }
+
+    // keyboard focus ring, inset
+    Rectangle { border-radius: root.border-radius; border-width: 2px; border-color: Theme.accent.with-alpha(0.65); background: transparent;
+        opacity: root.kbd && root.enabled ? 1 : 0; animate opacity { duration: 90ms; easing: ease-out; } }
+    fs := FocusScope {
+        enabled: root.enabled; focus-on-click: false;
+        focus-gained(reason) => { root.kbd = reason == FocusReason.tab-navigation; }
+        focus-lost => { root.kbd = false; }
+        key-pressed(e) => {
+            if (e.text == Key.DownArrow) { if (root.column == 0) { root.pick-folder(min(root.folders.length - 1, root.folder-index + 1)); } else { root.pick-file(min(root.files.length - 1, root.file-index + 1)); } return accept; }
+            if (e.text == Key.UpArrow) { if (root.column == 0) { root.pick-folder(max(0, root.folder-index - 1)); } else { root.pick-file(max(0, root.file-index - 1)); } return accept; }
+            if (e.text == Key.LeftArrow) { root.column = 0; return accept; }
+            if (e.text == Key.RightArrow) { if (root.files.length > 0) { root.column = 1; } return accept; }
+            return reject;
+        }
+    }
+}

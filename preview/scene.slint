@@ -1,0 +1,62 @@
+// A whole desktop for screenshots: the wallpaper, the bar and one popover under it, with sample data.
+// The real panel is two windows (ui/panel.slint); this puts the same components in one picture.
+import { Theme, ListItem, Entry, Icons } from "@malva/malva.slint";
+import { Bar } from "../ui/components/bar.slint";
+import { PopoverHost } from "../ui/components/popover-host.slint";
+import { RunningApp, Notice, Permission } from "../ui/types.slint";
+import { Banner } from "../ui/components/banner.slint";
+
+export component PanelScene inherits Window {
+    preferred-width: 1280px;
+    preferred-height: 720px;
+    default-font-family: Theme.font-family;
+    background: #2A1226;
+
+    in property <string> open;
+    in property <[RunningApp]> running: [{ name: "Files", windows: 1 }, { name: "Terminal", windows: 2 }, { name: "Notes", windows: 1 }, { name: "Music", windows: 1 }];
+    in property <int> current-app: 0;
+    in property <bool> dnd;
+    in property <bool> has-battery: true;
+    in property <bool> has-brightness: true;
+    in property <bool> has-media: true;
+    in property <bool> has-weather: true;
+    in property <bool> show-lang: true;
+    in property <int> older: 0;
+    in property <string> confirm-kind: "shutdown";
+    in property <[ListItem]> clips: [
+        { title: "cargo build --release", detail: "just now", icon: Icons.code, accessory: 0 },
+        { title: "https://malvaos.org", detail: "2 min ago", icon: Icons.compose, accessory: 0 },
+        { title: "Meeting notes for Thursday: agenda, demo, open questions", detail: "9 min ago", icon: Icons.compose, accessory: 0 },
+        { title: "fn main() { println!(\"hello\"); }", detail: "12 min ago", icon: Icons.code, accessory: 0 }];
+    in property <[Permission]> perms: [{ glyph: "camera", label: "Camera", app: "Video call" }, { glyph: "mic", label: "Microphone", app: "Notes" }];
+    in property <[Notice]> notices: [
+        { id: 4, app: "MESSAGES", glyph: "mail", title: "Lina", body: "Are we still on for the demo at 3?", time: "now", gone: false },
+        { id: 3, app: "CALENDAR", glyph: "calendar", title: "Design review", body: "Starts in 15 minutes - Room 4", time: "9:26", gone: false },
+        { id: 2, app: "FILES", glyph: "download", title: "Download finished", body: "malva-wallpapers.zip - 48 MB", time: "8:50", gone: false },
+        { id: 1, app: "SYSTEM", glyph: "refresh", title: "Update ready", body: "Malva OS 1.4 installs on next restart", time: "Yesterday", gone: false }];
+    in property <bool> banner;
+    in property <bool> filtered;
+    in property <string> query;
+
+    property <bool> left: root.open == "system" || root.open == "recent" || root.open == "confirm";
+
+    Rectangle { background: @linear-gradient(160deg, #3B1A45 0%, #7E376A 55%, #D47ABC 100%); }
+    Bar { x: 0px; y: 0px; width: root.width; open: root.open == "confirm" || root.open == "recent" ? "system" : root.open; running: root.running; current-app: root.current-app;
+        dnd: root.dnd; has-battery: root.has-battery; permission-count: root.perms.length; show-lang: root.show-lang; }
+    host := PopoverHost {
+        x: root.left ? 8px - self.pad : root.width - self.win-w + self.pad - 8px;
+        y: 40px - self.pad;
+        width: self.win-w; height: self.win-h;
+        open: root.open; dnd: root.dnd; clips: root.clips; clip-query: root.query; clips-filtered: root.filtered; perms: root.perms; notices: root.notices; older: root.older;
+        has-battery: root.has-battery; has-brightness: root.has-brightness; has-media: root.has-media; has-weather: root.has-weather;
+        w-place: "Home"; w-temperature: "21°"; w-condition: "Mostly clear"; w-range: "H:24°  L:14°";
+        lang-index: 0;
+        lang-entries: [{ text: "English", keys: "EN", kind: 0 }, { text: "Deutsch", keys: "DE", kind: 0 }, { text: "Français", keys: "FR", kind: 0 }, { text: "", keys: "", kind: 1 }, { text: "Keyboard Settings...", keys: "", kind: 0 }];
+        recent-entries: [{ text: "malva-wallpapers.zip", keys: "", kind: 0 }, { text: "Budget 2027.ods", keys: "", kind: 0 }, { text: "Trip to Oslo.md", keys: "", kind: 0 }, { text: "demo-slides.pdf", keys: "", kind: 0 }];
+        confirm-title: root.confirm-kind == "shutdown" ? "Shut Down" : "Restart";
+        confirm-message: root.confirm-kind == "shutdown" ? "Everything that is open will be closed. Unsaved changes are lost." : "Everything that is open will be closed and the computer starts again.";
+        confirm-label: root.confirm-kind == "shutdown" ? "Shut Down" : "Restart";
+    }
+    // a notification that has just arrived (the banner window sits at the right, under the bar)
+    if root.banner: Banner { x: root.width - self.pw - 8px; y: 40px; glyph: "mail"; heading: "Lina"; body: "Are we still on for the demo at 3?"; time: "now"; }
+}

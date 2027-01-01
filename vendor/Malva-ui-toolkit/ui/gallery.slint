@@ -1,0 +1,428 @@
+// gallery.slint — the showcase: every component of the kit on a 4-column grid of tiles.
+import { ActionSheet, ActivityRings, AppShortcuts, CheckboxTree, CollectionView, ColorWell, ColumnView, DigitEntry, GroupBox, HomeWidgets, ImageView, ImageWell, LiveActivity, Lockup, OutlineView, PanelWindow, PathControl, StandaloneDisclosure, TabView, VirtualKeyboard, WatchComplications, Alert, MalvaCheckbox, MalvaControlSize, MalvaRadio, MalvaRadioGroup, MalvaStyle, BarChart, Button, ButtonKind, Checkbox, CircleButton, Combobox, ContextMenu, ControlCenter, DisclosureControl, Display, EditMenu, Gauge, Icon, IconButton, Icons, IndeterminateBar, ListGroup, MenuBar, Overline, PageDots, Popover, PopupButton, ProgressBar, PullDownButton, RadioButton, RatingIndicator, SearchField, SegmentedControl, Sheet, SidebarRow, SidebarSection, Slider, Spinner, SplitView, Stepper, Switch, TabBar, TextField, Theme, TimePicker, TokenField, WindowFrame } from "kit.slint";
+
+component Tile inherits Rectangle {
+    in property <string> title;
+    width: 352px; height: 204px; border-radius: Theme.radius-card; background: Theme.tile;
+    Overline { x: 22px; y: 15px; text: title; }
+    @children
+}
+
+component SegmentedDemo inherits Rectangle {
+    in-out property <int> sel: 1;
+    SegmentedControl { x: 28px; y: 62px; options: ["Day", "Week", "Month"]; selected <=> root.sel; }
+    for h[i] in [0.4, 0.7, 0.5, 0.9, 0.6, 0.8, 0.45, 0.75, 0.55, 0.95, 0.65, 0.85]: Rectangle { x: 28px + i * 25px; width: 14px; height: 46px * h * (0.6 + sel * 0.2);
+        y: 180px - self.height; border-radius: 7px; background: Theme.accent; animate height { duration: Theme.duration-slow; easing: ease-out; } }
+}
+
+component StepperDemo inherits Rectangle {
+    in-out property <int> n: 3;
+    Text { x: 30px; y: 40px; text: n; font-size: 78px; font-weight: Theme.weight-thin; color: Theme.ink; }
+    Text { x: 32px; y: 140px; text: n == 1 ? "guest" : "guests"; font-size: Theme.font-callout; color: Theme.mute; }
+    Stepper { x: 196px; y: 72px; value <=> root.n; }
+}
+
+component SliderDemo inherits Rectangle {
+    in-out property <float> v: 0.62;
+    Text { x: 28px; y: 34px; text: round(v * 100); font-size: Theme.font-display; font-weight: Theme.weight-thin; color: Theme.ink; }
+    Slider { x: 28px; y: 95px; width: 296px; value <=> root.v; }
+    Text { x: 28px; y: 156px; text: "0"; font-size: Theme.font-caption; color: Theme.mute; }
+    Text { x: 284px; y: 156px; width: 40px; text: "100"; font-size: Theme.font-caption; color: Theme.mute; horizontal-alignment: right; }
+}
+
+component CheckRadioDemo inherits Rectangle {
+    in-out property <int> pick: 1;
+    for n[i] in ["Photos", "Music", "Files"]: Rectangle { y: 46px + i * 44px; height: 28px;
+        Checkbox { x: 28px; y: 2px; on: i != 1; }
+        Text { x: 64px; text: n; font-size: Theme.font-subhead; color: Theme.ink; vertical-alignment: center; } }
+    Rectangle { x: 176px; y: 46px; width: 1px; height: 128px; background: Theme.surface-hi; }
+    for n[i] in ["Small", "Medium", "Large"]: Rectangle { x: 200px; y: 46px + i * 44px; width: 130px; height: 28px;
+        RadioButton { x: 0px; y: 2px; on: pick == i; }
+        Text { x: 36px; text: n; font-size: Theme.font-subhead; color: Theme.ink; vertical-alignment: center; }
+        TouchArea { clicked => { pick = i; } } }
+}
+
+component DotsDemo inherits Rectangle {
+    in-out property <int> cur: 3;
+    Rectangle { x: 28px; y: 44px; width: 296px; height: 96px; border-radius: Theme.radius-3xl; background: Theme.surface;
+        Text { text: "Page \{cur + 1}"; font-size: 26px; font-weight: Theme.weight-light; color: Theme.ink; horizontal-alignment: center; vertical-alignment: center; } }
+    PageDots { x: 117px; y: 164px; count: 7; current <=> root.cur; }
+}
+
+component RatingDemo inherits Rectangle {
+    in-out property <float> r: 3.5;
+    RatingIndicator { x: 66px; y: 50px; value <=> root.r; }
+    Text { x: 0px; y: 124px; width: 352px; text: "\{r} out of 5"; font-size: 17px; font-weight: Theme.weight-semibold; color: Theme.ink; horizontal-alignment: center; }
+    Text { x: 0px; y: 150px; width: 352px; text: "Tap a star — half steps supported"; font-size: Theme.font-footnote; color: Theme.mute; horizontal-alignment: center; }
+}
+
+component ProgressDemo inherits Rectangle {
+    Text { x: 28px; y: 40px; text: "Downloading"; font-size: Theme.font-body; color: Theme.mute; }
+    Text { x: 224px; y: 40px; width: 100px; text: "64%"; font-size: Theme.font-body; font-weight: Theme.weight-semibold; color: Theme.ink; horizontal-alignment: right; }
+    ProgressBar { x: 28px; y: 66px; width: 296px; value: 0.64; }
+    Text { x: 28px; y: 94px; text: "Syncing"; font-size: Theme.font-body; color: Theme.mute; }
+    IndeterminateBar { x: 28px; y: 120px; width: 296px; }
+    Spinner { x: 28px; y: 150px; }
+    Text { x: 76px; y: 150px; height: 36px; text: "Preparing…"; font-size: Theme.font-callout; color: Theme.ink; vertical-alignment: center; }
+}
+
+component GaugeDemo inherits Rectangle {
+    in-out property <float> v: 0.67;
+    Gauge { x: 101px; y: 36px; value: v; }
+    Text { x: 100px; y: 170px; text: "0"; font-size: Theme.font-caption; color: Theme.mute; }
+    Text { x: 224px; y: 170px; width: 30px; text: "100"; font-size: Theme.font-caption; color: Theme.mute; horizontal-alignment: right; }
+    TouchArea { clicked => { v = v > 0.9 ? 0.2 : v + 0.15; } }
+}
+
+component RingsDemo inherits Rectangle {
+    ActivityRings { x: 28px; y: 38px; }
+    for n[i] in ["Move", "Exercise", "Stand"]: Rectangle { x: 206px; y: 58px + i * 38px; width: 120px; height: 30px;
+        Rectangle { x: 0px; y: 9px; width: 10px; height: 10px; border-radius: 5px; background: [Theme.accent, Theme.ink, Theme.mute][i]; }
+        Text { x: 20px; y: -2px; text: n; font-size: Theme.font-caption; color: Theme.mute; }
+        Text { x: 20px; y: 11px; text: ["75%", "63%", "50%"][i]; font-size: Theme.font-subhead; font-weight: Theme.weight-semibold; color: Theme.ink; } }
+}
+
+component SearchDemo inherits Rectangle {
+    in-out property <string> q: "Aurora";
+    SearchField { x: 28px; y: 52px; text <=> root.q; }
+    for c[i] in ["Aurora", "Auto-fill", "Archive"]: Rectangle { x: 28px + i * 100px; y: 128px; width: 92px; height: 32px; border-radius: Theme.radius-2xl; background: Theme.surface;
+        Text { text: c; font-size: Theme.font-footnote; color: Theme.ink; horizontal-alignment: center; vertical-alignment: center; }
+        TouchArea { clicked => { q = c; } } }
+}
+
+component TabBarDemo inherits Rectangle {
+    TabBar { x: 28px; y: 66px; icons: [Icons.home, Icons.star, Icons.bell, Icons.person]; labels: ["Home", "Fav", "Alerts", "Me"]; }
+    CircleButton { x: 276px; y: 72px; d: Icons.search; }
+}
+
+component PickerDemo inherits Rectangle {
+    TimePicker { x: 24px; y: 36px; }
+}
+
+component FieldsDemo inherits Rectangle {
+    out property <int> tag-count: tags.count;
+    out property <string> first-tag: tags.tokens[0];
+    Text { x: 28px; y: 34px; text: "Name"; font-size: Theme.font-footnote; color: Theme.mute; }
+    TextField { x: 24px; y: 52px; text: "Lion"; autofocus: true; }
+    Text { x: 28px; y: 108px; text: "Tags"; font-size: Theme.font-footnote; color: Theme.mute; }
+    tags := TokenField { x: 24px; y: 126px; tokens: ["Design", "Slint", "", "", "", ""]; count: 2; sel: 1; }
+    Text { x: 28px; y: 181px; text: "Return adds a tag · Backspace removes"; font-size: Theme.font-caption; color: Theme.faint; }
+}
+
+component ChartDemo inherits Rectangle {
+    in-out property <int> mode: 0;
+    in-out property <int> sel: 3;
+    property <[int]> vals: mode == 0 ? [48, 62, 55, 86, 71, 94, 60] : [72, 64, 80, 58, 90, 84, 76];
+    SegmentedControl { x: 214px; y: 9px; width: 116px; height: 26px; inset: 2px; label-size: 11px; options: ["Move", "Sleep"]; selected <=> root.mode; }
+    BarChart { x: 24px; y: 40px; values: vals; labels: ["M", "T", "W", "T", "F", "S", "S"]; selected <=> root.sel;
+        average: (vals[0] + vals[1] + vals[2] + vals[3] + vals[4] + vals[5] + vals[6]) / 7; }
+}
+
+component SidebarDemo inherits Rectangle {
+    in-out property <int> sel: 2;
+    in-out property <bool> shown: true;
+    property <length> sw: shown ? 184px : 0px;
+    animate sw { duration: Theme.duration-slow; easing: Theme.ease-spring; }
+    Rectangle { x: 16px; y: 38px; width: sw; height: 158px; border-radius: Theme.radius-2xl; background: Theme.surface; clip: true;
+        Rectangle { x: 6px; y: 6px; width: 172px;
+            s1 := SidebarSection { x: 0px; y: 0px; width: 172px; title: "FAVORITES";
+                SidebarRow { x: 0px; y: 0px; width: 172px; label: "Recents"; glyph: Icons.clock; count: "12"; on: sel == 0; pick => { sel = 0; } }
+                SidebarRow { x: 0px; y: 26px; width: 172px; label: "Shared"; glyph: Icons.people; count: "4"; on: sel == 1; pick => { sel = 1; } } }
+            SidebarSection { x: 0px; y: s1.height; width: 172px; title: "FOLDERS";
+                SidebarRow { x: 0px; y: 0px; width: 172px; label: "Design"; glyph: Icons.folder; count: "28"; on: sel == 2; pick => { sel = 2; } }
+                SidebarRow { x: 0px; y: 26px; width: 172px; label: "Code"; glyph: Icons.code; count: "9"; on: sel == 3; pick => { sel = 3; } } } } }
+    Rectangle { x: 16px + sw + (shown ? 14px : 0px); y: 38px; width: 336px - self.x; height: 158px;
+        IconButton { x: 0px; y: 0px; d: Icons.sidebar; clicked => { shown = !shown; } }
+        Text { x: 0px; y: 50px; text: ["Recents", "Shared", "Design", "Code"][sel]; font-size: Theme.font-title; font-weight: Theme.weight-semibold; color: Theme.ink; }
+        Text { x: 0px; y: 80px; text: ["12 items", "4 items", "28 items", "9 items"][sel]; font-size: Theme.font-footnote; color: Theme.mute; }
+        for i in 3: Rectangle { x: 0px; y: 112px + i * 16px; width: 120px - i * 24px; height: 8px; border-radius: Theme.radius-xs; background: Theme.surface; } }
+}
+
+component SheetDemo inherits Rectangle {
+    in-out property <int> sort: 1;
+    out property <bool> sheet-open: sheet.presented;
+    out property <int> sheet-detent: sheet.detent;
+    Rectangle { x: 22px; y: 40px; width: 150px; height: 156px; border-radius: Theme.radius-3xl; clip: true; background: sheet.presented ? Theme.recede : Theme.surface; animate background { duration: Theme.duration-slow; }
+        Rectangle { x: 0px; y: 0px; width: 150px; height: 156px; transform-scale: sheet.presented ? 0.94 : 1; transform-origin: { x: 75px, y: 0px };
+            animate transform-scale { duration: Theme.duration-slow; easing: Theme.ease-spring; }
+            Text { x: 14px; y: 12px; text: "Albums"; font-size: Theme.font-headline; font-weight: Theme.weight-semibold; color: sheet.presented ? Theme.mute : Theme.ink; }
+            for i in 3: Rectangle { x: 14px; y: 44px + i * 16px; width: 122px - i * 20px; height: 10px; border-radius: 5px; background: Theme.surface-hi; }
+            Rectangle { x: 14px; y: 108px; width: 122px; height: 32px; border-radius: Theme.radius-2xl; background: sheet.presented ? Theme.faint : Theme.accent;
+                Text { text: "New Album"; font-size: Theme.font-body; font-weight: Theme.weight-semibold; color: Theme.white; horizontal-alignment: center; vertical-alignment: center; }
+                TouchArea { clicked => { sheet.presented = true; sheet.detent = 0; } } } }
+        sheet := Sheet { x: 0px; y: 0px; width: 150px; height: 156px; presented: true; title: "Album";
+            Rectangle { x: 12px; y: 0px; width: 126px; height: 30px; border-radius: Theme.radius-lg; background: Theme.surface-top;
+                Text { x: 10px; text: "Album name"; font-size: Theme.font-body; color: Theme.mute; vertical-alignment: center; } }
+            Text { x: 12px; y: 44px; height: 22px; text: "Shared"; font-size: Theme.font-body; color: Theme.ink; vertical-alignment: center; }
+            Switch { x: 78px; y: 40px; transform-scale: 0.75; on: true; } } }
+    Rectangle { x: 180px; y: 40px; width: 150px; height: 156px; border-radius: Theme.radius-3xl; clip: true; background: Theme.surface;
+        Text { x: 14px; y: 12px; text: "Files"; font-size: Theme.font-headline; font-weight: Theme.weight-semibold; color: Theme.ink; }
+        Text { x: 14px; y: 36px; text: "Sorted by \{["Name", "Date", "Size"][sort]}"; font-size: Theme.font-footnote; color: Theme.mute; }
+        for i in 3: Rectangle { x: 14px; y: 70px + i * 22px; width: 122px - i * 24px; height: 10px; border-radius: 5px; background: Theme.surface-hi; }
+        IconButton { x: 106px; y: 8px; d: Icons.dots; idle: Theme.surface-hi; active: pop.open; clicked => { pop.open = !pop.open; } }
+        pop := Popover { x: 0px; y: 0px; width: 150px; height: 156px; open: true;
+            for n[i] in ["Name", "Date", "Size"]: Rectangle { x: 4px; y: 4px + i * 28px; width: 114px; height: 28px; border-radius: Theme.radius-lg; background: ta2.has-hover ? Theme.faint : Theme.clear;
+                Text { x: 10px; text: n; font-size: Theme.font-body; color: Theme.ink; vertical-alignment: center; }
+                Icon { x: 90px; y: 4px; size: 20px; d: Icons.check; tint: Theme.accent; visible: sort == i; }
+                ta2 := TouchArea { clicked => { sort = i; pop.open = false; } } } } }
+}
+
+component ComboboxDemo inherits Rectangle {
+    out property <string> city: box.text;
+    box := Combobox { x: 24px; y: 40px; options: ["Cupertino", "Chicago", "Monaco"]; text: "Cupertino"; open: true; }
+}
+
+component PullDownDemo inherits Rectangle {
+    in-out property <int> last: -1;
+    PullDownButton { x: 24px; y: 40px; label: "Actions"; open: true; picked(i) => { last = i; }
+        entries: [{ text: "Duplicate", keys: "⌘D", kind: 0 }, { text: "Rename", keys: "⌘R", kind: 0 }, { text: "", keys: "", kind: 1 }, { text: "Delete", keys: "⌫", kind: 3 }]; }
+    Text { x: 224px; y: 52px; width: 104px; text: "Pull-down menus list actions. They keep no selection."; font-size: Theme.font-footnote; color: Theme.mute; wrap: word-wrap; }
+}
+
+component ListsDemo inherits Rectangle {
+    out property <int> deleted-count: 0;
+    out property <int> last-activated: -1;
+    ListGroup { x: 24px; y: 36px; width: 304px; row-height: 40px; header: "ACCOUNT"; footer: "Swipe a row left to delete it";
+        items: [{ title: "Profile", detail: "Lion", icon: Icons.person, accessory: 1 }, { title: "Notifications", detail: "On", icon: Icons.bell, accessory: 1 },
+                { title: "Recents", detail: "12", icon: Icons.clock, accessory: 1 }];
+        activated(i) => { last-activated = i; } deleted(i) => { deleted-count += 1; } }
+}
+
+component WindowDemo inherits Rectangle {
+    in-out property <bool> shown: true;
+    in-out property <bool> zoomed: true;
+    WindowFrame { x: 24px; y: 38px; width: zoomed ? 304px : 248px; height: zoomed ? 150px : 122px; title: "Notes"; shown: root.shown;
+        animate width, height { duration: Theme.duration-slow; easing: Theme.ease-spring; }
+        close-requested => { root.shown = false; } minimize-requested => { root.shown = false; } zoom-requested => { root.zoomed = !root.zoomed; }
+        Text { x: 16px; y: 12px; text: "Meeting notes"; font-size: Theme.font-subhead; font-weight: Theme.weight-semibold; color: Theme.ink; }
+        for i in 3: Rectangle { x: 16px; y: 38px + i * 14px; width: 200px - i * 40px; height: 8px; border-radius: 5px; background: Theme.surface-hi; } }
+    Rectangle { x: 116px; y: 82px; width: 120px; height: 36px; border-radius: 18px; background: Theme.accent; visible: !shown;
+        Text { text: "Reopen"; font-size: Theme.font-callout; font-weight: Theme.weight-semibold; color: Theme.white; horizontal-alignment: center; vertical-alignment: center; }
+        TouchArea { clicked => { root.shown = true; } } }
+}
+
+component SplitDemo inherits Rectangle {
+    out property <length> leading: sv.leading;
+    out property <length> trailing: sv.trailing;
+    sv := SplitView { x: 24px; y: 40px; }
+}
+
+component EditMenuDemo inherits Rectangle {
+    in-out property <string> picked: "";
+    out property <bool> more: menu.more;
+    HorizontalLayout { x: 40px; y: 126px; height: 28px; spacing: 0px; alignment: start;
+        Text { text: "Pull to edit this "; font-size: 18px; color: Theme.ink; vertical-alignment: center; }
+        sel := Rectangle { width: word.preferred-width; background: Theme.accent-tint;
+            word := Text { text: "text"; font-size: 18px; color: Theme.ink; vertical-alignment: center; }
+            Rectangle { x: -1px; y: -6px; width: 2px; height: parent.height + 6px; background: Theme.accent; }
+            Rectangle { x: -4px; y: -11px; width: 8px; height: 8px; border-radius: Theme.radius-xs; background: Theme.accent; }
+            Rectangle { x: parent.width - 1px; y: 0px; width: 2px; height: parent.height + 6px; background: Theme.accent; }
+            Rectangle { x: parent.width - 4px; y: parent.height + 3px; width: 8px; height: 8px; border-radius: Theme.radius-xs; background: Theme.accent; } }
+        Text { text: " field"; font-size: 18px; color: Theme.ink; vertical-alignment: center; } }
+    menu := EditMenu { x: 38px; y: 58px; caret-x: 40px + sel.x + sel.width / 2 - self.x; picked(s) => { root.picked = s; } }
+    Text { x: 222px; y: 13px; width: 110px; text: picked; font-size: Theme.font-body; font-weight: Theme.weight-semibold; color: Theme.accent; horizontal-alignment: right; }
+}
+
+component MenuBarDemo inherits Rectangle {
+    out property <int> open: bar.open;
+    out property <string> picked: bar.picked;
+    Rectangle { x: 20px; y: 38px; width: 312px; height: 158px; border-radius: Theme.radius-xl; background: Theme.recede; clip: true;
+        bar := MenuBar { x: 0px; y: 0px; titles: ["Notes", "File", "Edit", "View", "Help"]; status: "Mon 9:41"; open: 2;
+            menu0: [{ text: "About Notes", keys: "", kind: 0 }, { text: "Settings…", keys: "⌘,", kind: 0 }, { text: "", keys: "", kind: 1 }, { text: "Quit Notes", keys: "⌘Q", kind: 0 }];
+            menu1: [{ text: "New Note", keys: "⌘N", kind: 0 }, { text: "Open…", keys: "⌘O", kind: 0 }, { text: "", keys: "", kind: 1 }, { text: "Close", keys: "⌘W", kind: 0 }];
+            menu2: [{ text: "Undo", keys: "⌘Z", kind: 0 }, { text: "Redo", keys: "⇧⌘Z", kind: 0 }, { text: "", keys: "", kind: 1 }, { text: "Copy", keys: "⌘C", kind: 0 }, { text: "Paste", keys: "⌘V", kind: 0 }];
+            menu3: [{ text: "Zoom In", keys: "⌘+", kind: 0 }, { text: "Zoom Out", keys: "⌘−", kind: 0 }];
+            menu4: [{ text: "Notes Help", keys: "", kind: 0 }]; } }
+}
+
+component MalvaCheckboxDemo inherits Rectangle {
+    in-out property <bool> a: true;
+    in-out property <bool> b: false;
+    in-out property <bool> c: true;
+    out property <int> checked-count: (root.a ? 1 : 0) + (root.b ? 1 : 0) + (root.c ? 1 : 0);
+    out property <string> state-label: root.checked-count == 3 ? "All on" : (root.checked-count == 0 ? "None" : "Mixed");
+
+    Text { x: 222px; y: 13px; width: 108px; text: root.state-label; font-size: Theme.font-body; font-weight: Theme.weight-semibold; color: Theme.accent; horizontal-alignment: right; }
+
+    MalvaCheckbox {
+        x: 24px; y: 44px;
+        text: "Select all";
+        dark: true;
+        font-family: Theme.font-family;
+        auto-toggle: false;
+        checked: root.a && root.b && root.c;
+        indeterminate: (root.a || root.b || root.c) && !(root.a && root.b && root.c);
+        toggled(v) => { root.a = v; root.b = v; root.c = v; }
+    }
+    MalvaCheckbox { x: 42px; y: 72px; text: "Wi-Fi"; dark: true; font-family: Theme.font-family; checked <=> root.a; }
+    MalvaCheckbox { x: 42px; y: 98px; text: "Bluetooth"; dark: true; font-family: Theme.font-family; checked <=> root.b; }
+    MalvaCheckbox { x: 42px; y: 124px; text: "MalvaDrop"; dark: true; font-family: Theme.font-family; checked <=> root.c; }
+
+    MalvaCheckbox { x: 24px; y: 158px; text: "Reg"; control-size: MalvaControlSize.regular; checked: true; dark: true; font-family: Theme.font-family; }
+    MalvaCheckbox { x: 76px; y: 159px; text: "Sm"; control-size: MalvaControlSize.small; checked: true; dark: true; font-family: Theme.font-family; }
+    MalvaCheckbox { x: 120px; y: 160px; text: "Mini"; control-size: MalvaControlSize.mini; checked: true; dark: true; font-family: Theme.font-family; }
+
+    Rectangle { x: 176px; y: 44px; width: 1px; height: 136px; background: Theme.surface-hi; }
+
+    MalvaCheckbox { x: 194px; y: 44px; text: "Keyboard focus"; dark: true; font-family: Theme.font-family; checked: true; force-focus: true; }
+    MalvaCheckbox { x: 194px; y: 72px; text: "Pressed"; dark: true; font-family: Theme.font-family; checked: true; force-pressed: true; }
+    MalvaCheckbox { x: 194px; y: 100px; text: "Disabled"; dark: true; font-family: Theme.font-family; checked: true; enabled: false; }
+    MalvaCheckbox { x: 194px; y: 128px; text: "Window inactive"; dark: true; font-family: Theme.font-family; checked: true; window-active: false; }
+    MalvaCheckbox { x: 194px; y: 156px; text: "Unchecked"; dark: true; font-family: Theme.font-family; checked: false; }
+}
+
+component MalvaRadioDemo inherits Rectangle {
+    out property <int> radio-index: grp.current-index;
+    out property <string> radio-label: ["Automatic", "Light", "Dark"][grp.current-index];
+
+    Text { x: 222px; y: 13px; width: 108px; text: root.radio-label; font-size: Theme.font-body; font-weight: Theme.weight-semibold; color: Theme.accent; horizontal-alignment: right; }
+
+    grp := MalvaRadioGroup {
+        x: 24px; y: 44px;
+        model: ["Automatic", "Light", "Dark"];
+        current-index: 1;
+        dark: true;
+        spacing: 10px;
+    }
+
+    MalvaRadio { x: 24px; y: 158px; text: "Reg"; control-size: MalvaControlSize.regular; selected: true; dark: true; font-family: Theme.font-family; }
+    MalvaRadio { x: 78px; y: 159px; text: "Sm"; control-size: MalvaControlSize.small; selected: true; dark: true; font-family: Theme.font-family; }
+    MalvaRadio { x: 122px; y: 160px; text: "Mini"; control-size: MalvaControlSize.mini; selected: true; dark: true; font-family: Theme.font-family; }
+
+    Rectangle { x: 176px; y: 44px; width: 1px; height: 136px; background: Theme.surface-hi; }
+
+    MalvaRadio { x: 194px; y: 44px; text: "Keyboard focus"; dark: true; font-family: Theme.font-family; selected: true; force-focus: true; }
+    MalvaRadio { x: 194px; y: 72px; text: "Pressed"; dark: true; font-family: Theme.font-family; selected: true; force-pressed: true; }
+    MalvaRadio { x: 194px; y: 100px; text: "Disabled"; dark: true; font-family: Theme.font-family; selected: true; enabled: false; }
+    MalvaRadio { x: 194px; y: 128px; text: "Window inactive"; dark: true; font-family: Theme.font-family; selected: true; window-active: false; }
+    MalvaRadio { x: 194px; y: 156px; text: "Unselected"; dark: true; font-family: Theme.font-family; selected: false; }
+}
+
+export component Gallery inherits Window {
+    init => { Theme.dark = true; }   // the showcase is drawn on the dark surfaces
+    out property <int> tag-count: fields.tag-count;
+    out property <string> first-tag: fields.first-tag;
+    out property <string> city: combo.city;
+    out property <int> pulled: pull.last;
+    out property <int> detent: sheets.sheet-detent;
+    out property <int> list-deleted: lists.deleted-count;
+    out property <int> list-activated: lists.last-activated;
+    out property <bool> window-shown: wins.shown;
+    out property <bool> window-zoomed: wins.zoomed;
+    out property <length> split-leading: splits.leading;
+    out property <length> split-trailing: splits.trailing;
+    out property <string> edit-picked: edits.picked;
+    out property <bool> edit-more: edits.more;
+    out property <int> bar-open: bars.open;
+    out property <string> bar-picked: bars.picked;
+    out property <int> malva-check-count: malva-checks.checked-count;
+    out property <string> malva-check-state: malva-checks.state-label;
+    out property <int> malva-radio-index: malva-radios.radio-index;
+    out property <string> malva-radio-label: malva-radios.radio-label;
+    default-font-family: Theme.font-family;
+    width: 1532px; height: 2732px; background: Theme.page;
+
+    Tile { x: 32px; y: 32px; title: "DISCLOSURE CONTROL";
+        dc := DisclosureControl { x: 28px; y: 42px; expanded: true; title: dc.expanded ? "Expanded" : "Collapsed"; subtitle: "Tap the chevron to reveal";
+            for r[i] in ["Storage", "Memory", "Display"]: Rectangle { y: 12px + i * 22px; height: 20px;
+                Text { x: 16px; text: r; font-size: Theme.font-footnote; color: Theme.mute; vertical-alignment: center; }
+                Text { x: 140px; width: 140px; text: ["128 GB", "16 GB", "120 Hz"][i]; font-size: Theme.font-footnote; font-weight: Theme.weight-semibold; color: Theme.ink; horizontal-alignment: right; vertical-alignment: center; } } } }
+    Tile { x: 404px; y: 32px; title: "TOGGLES";
+        for n[i] in ["Wi-Fi", "Focus", "Low Power"]: Rectangle { y: 44px + i * 50px; height: 34px;
+            Text { x: 28px; text: n; font-size: Theme.font-subhead; font-weight: Theme.weight-medium; color: Theme.ink; vertical-alignment: center; }
+            Switch { x: 268px; on: i != 1; } } }
+    Tile { x: 776px; y: 32px; title: "SEGMENTED CONTROL"; SegmentedDemo { } }
+    Tile { x: 1148px; y: 32px; title: "STEPPER"; StepperDemo { } }
+    Tile { x: 32px; y: 256px; title: "SLIDER"; SliderDemo { } }
+    Tile { x: 404px; y: 256px; title: "CHECKBOX · RADIO"; CheckRadioDemo { } }
+    Tile { x: 776px; y: 256px; title: "PAGE DOTS"; DotsDemo { } }
+    Tile { x: 1148px; y: 256px; title: "RATING INDICATOR"; RatingDemo { } }
+    Tile { x: 32px; y: 480px; title: "PROGRESS INDICATORS"; ProgressDemo { } }
+    Tile { x: 404px; y: 480px; title: "GAUGE"; GaugeDemo { } }
+    Tile { x: 776px; y: 480px; title: "ACTIVITY RINGS"; RingsDemo { } }
+    Tile { x: 1148px; y: 480px; title: "SEARCH FIELD"; SearchDemo { } }
+    Tile { x: 32px; y: 704px; title: "BUTTONS";
+        Button { x: 28px; y: 50px; label: "Continue"; kind: ButtonKind.primary; }
+        Button { x: 180px; y: 50px; label: "Cancel"; kind: ButtonKind.secondary; }
+        Button { x: 28px; y: 114px; label: "Tinted"; kind: ButtonKind.tinted; }
+        Button { x: 180px; y: 114px; label: "Delete"; kind: ButtonKind.destructive; } }
+    Tile { x: 404px; y: 704px; title: "POP-UP BUTTON"; PopupButton { x: 81px; y: 42px; options: ["Low", "Medium", "High"]; selected: 1; open: true; } }
+    Tile { x: 776px; y: 704px; title: "TAB BAR"; TabBarDemo { } }
+    Tile { x: 1148px; y: 704px; title: "ALERT"; Alert { x: 51px; y: 38px; title: "Delete draft?"; message: "This can’t be undone."; } }
+    Tile { x: 32px; y: 928px; title: "PICKER"; PickerDemo { }
+        Text { x: 222px; y: 13px; width: 110px; text: "7:30 AM"; font-size: Theme.font-body; font-weight: Theme.weight-semibold; color: Theme.accent; horizontal-alignment: right; } }
+    Tile { x: 404px; y: 928px; title: "MENU";
+        ContextMenu { x: 24px; y: 42px; picked: "MalvaDrop";
+            rows: [{ text: "Share", keys: "", kind: 2 }, { text: "", keys: "", kind: 1 }, { text: "Copy", keys: "⌘C", kind: 0 }, { text: "Paste", keys: "⌘V", kind: 0 },
+                   { text: "Paste Style", keys: "⌥⌘V", kind: 4 }, { text: "", keys: "", kind: 1 }, { text: "Delete", keys: "⌫", kind: 3 }];
+            subrows: [{ text: "Messages", keys: "", kind: 0 }, { text: "Mail", keys: "", kind: 0 }, { text: "MalvaDrop", keys: "", kind: 0 }, { text: "Notes", keys: "", kind: 0 }]; }
+        Text { x: 222px; y: 13px; width: 110px; text: "MalvaDrop"; font-size: Theme.font-body; font-weight: Theme.weight-semibold; color: Theme.accent; horizontal-alignment: right; } }
+    Tile { x: 776px; y: 928px; title: "TEXT · TOKEN FIELD"; fields := FieldsDemo { } }
+    Tile { x: 1148px; y: 928px; title: "CONTROL CENTER"; ControlCenter { x: 22px; y: 40px; } }
+    Tile { x: 32px; y: 1152px; title: "CHART"; ChartDemo { } }
+    Tile { x: 404px; y: 1152px; title: "SIDEBAR"; SidebarDemo { } }
+    Tile { x: 776px; y: 1152px; title: "SHEET · POPOVER"; sheets := SheetDemo { } }
+    Tile { x: 1148px; y: 1152px; title: "COMBOBOX"; combo := ComboboxDemo { } }
+    Tile { x: 32px; y: 1376px; title: "PULL-DOWN BUTTON"; pull := PullDownDemo { } }
+    Tile { x: 404px; y: 1376px; title: "LISTS · TABLES"; lists := ListsDemo { } }
+    Tile { x: 776px; y: 1376px; title: "WINDOW"; wins := WindowDemo { } }
+    Tile { x: 1148px; y: 1376px; title: "SPLIT VIEW"; splits := SplitDemo { } }
+    Tile { x: 32px; y: 1600px; title: "EDIT MENU"; edits := EditMenuDemo { } }
+    Tile { x: 404px; y: 1600px; title: "MENU BAR"; bars := MenuBarDemo { } }
+    Tile { x: 776px; y: 1600px; title: "MALVA CHECKBOX"; malva-checks := MalvaCheckboxDemo { } }
+    Tile { x: 1148px; y: 1600px; title: "MALVA RADIO"; malva-radios := MalvaRadioDemo { } }
+
+    // Row 9 (y: 1824px)
+    Tile { x: 32px; y: 1824px; title: "ACTION SHEET";
+        act-sheet := ActionSheet { x: 54px; y: 38px; picked: "Action 1"; }
+        Text { x: 222px; y: 13px; width: 108px; text: act-sheet.picked; font-size: Theme.font-body; font-weight: Theme.weight-semibold; color: Theme.accent; horizontal-alignment: right; } }
+    Tile { x: 404px; y: 1824px; title: "APP SHORTCUTS";
+        shortcuts := AppShortcuts { x: 24px; y: 52px; selected: 1; }
+        Text { x: 222px; y: 13px; width: 108px; text: ["Notes", "New Note", "Agenda", "Dogs"][shortcuts.selected]; font-size: Theme.font-body; font-weight: Theme.weight-semibold; color: Theme.accent; horizontal-alignment: right; } }
+    Tile { x: 776px; y: 1824px; title: "COLOR WELL";
+        cwell := ColorWell { x: 24px; y: 40px; selected: 0; open: true; } }
+    Tile { x: 1148px; y: 1824px; title: "DIGIT ENTRY";
+        digits := DigitEntry { x: 24px; y: 40px; }
+        Text { x: 222px; y: 13px; width: 108px; text: digits.code; font-size: Theme.font-body; font-weight: Theme.weight-semibold; color: Theme.accent; horizontal-alignment: right; } }
+
+    // Row 10 (y: 2048px)
+    Tile { x: 32px; y: 2048px; title: "COLUMN VIEW";
+        col-view := ColumnView { x: 24px; y: 40px; }
+        Text { x: 222px; y: 13px; width: 108px; text: col-view.selected-file; font-size: Theme.font-body; font-weight: Theme.weight-semibold; color: Theme.accent; horizontal-alignment: right; } }
+    Tile { x: 404px; y: 2048px; title: "OUTLINE VIEW";
+        out-view := OutlineView { x: 24px; y: 40px; } }
+    Tile { x: 776px; y: 2048px; title: "PATH CONTROL";
+        path-ctl := PathControl { x: 24px; y: 40px; }
+        Text { x: 222px; y: 13px; width: 108px; text: path-ctl.current-segment; font-size: Theme.font-body; font-weight: Theme.weight-semibold; color: Theme.accent; horizontal-alignment: right; } }
+    Tile { x: 1148px; y: 2048px; title: "TAB VIEW · PANEL";
+        TabView { x: 22px; y: 42px; }
+        panel := PanelWindow { x: 210px; y: 50px; }
+        // the panel's close dot really closes it, so offer the way back
+        Button { x: 200px; y: 92px; width: 126px; height: 34px; label: "Show Inspector"; kind: ButtonKind.tinted; visible: !panel.open; clicked => { panel.open = true; } } }
+
+    // Row 11 (y: 2272px)
+    Tile { x: 32px; y: 2272px; title: "COLLECTION · SCROLL";
+        coll := CollectionView { x: 24px; y: 40px; count: 12; }
+        Text { x: 222px; y: 13px; width: 108px; text: "Item #\{coll.selected + 1}"; font-size: Theme.font-body; font-weight: Theme.weight-semibold; color: Theme.accent; horizontal-alignment: right; } }
+    Tile { x: 404px; y: 2272px; title: "IMAGE VIEW · WELL";
+        ImageView { x: 24px; y: 48px; }
+        ImageWell { x: 190px; y: 48px; } }
+    Tile { x: 776px; y: 2272px; title: "BOX · LOCKUP";
+        GroupBox { x: 22px; y: 44px; }
+        Lockup { x: 200px; y: 44px; } }
+    Tile { x: 1148px; y: 2272px; title: "VIRTUAL KEYBOARD";
+        vkbd := VirtualKeyboard { x: 24px; y: 40px; init => { self.type("9"); self.type("4"); self.type("1"); } }
+        Text { x: 222px; y: 13px; width: 108px; text: vkbd.dialed; font-size: Theme.font-body; font-weight: Theme.weight-semibold; color: Theme.accent; horizontal-alignment: right; } }
+
+    // Row 12 (y: 2496px)
+    Tile { x: 32px; y: 2496px; title: "LIVE ACTIVITIES";
+        live := LiveActivity { x: 24px; y: 40px; } }
+    Tile { x: 404px; y: 2496px; title: "COMPLICATIONS";
+        WatchComplications { x: 24px; y: 40px; } }
+    Tile { x: 776px; y: 2496px; title: "WIDGETS";
+        HomeWidgets { x: 24px; y: 40px; } }
+    Tile { x: 1148px; y: 2496px; title: "DISCLOSURE · ALIGNMENT";
+        StandaloneDisclosure { x: 20px; y: 42px; }
+        Rectangle { x: 174px; y: 46px; width: 1px; height: 136px; background: Theme.surface-hi; }
+        CheckboxTree { x: 184px; y: 42px; } }
+}

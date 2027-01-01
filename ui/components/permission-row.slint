@@ -1,0 +1,14 @@
+import { Theme, Label, Caption } from "@malva/malva.slint";
+import { Glyph } from "@malva/malva.slint";
+export component PermissionRow inherits Rectangle {
+    in property <string> glyph; in property <string> title; in property <string> app;
+    height: 64px; border-radius: Theme.radius-3xl; background: Theme.surface;
+    HorizontalLayout { padding: 12px; spacing: 12px;
+        VerticalLayout { alignment: center; Rectangle { width: 40px; height: 40px; border-radius: 20px; background: Theme.warning-soft; Glyph { x: 10px; y: 10px; name: root.glyph; size: 20px; tint: Theme.warning; } } }
+        VerticalLayout { alignment: center; horizontal-stretch: 1;
+            Label { text: root.title; font-weight: Theme.weight-semibold; height: 20px; }
+            Caption { text: root.app; height: 18px; }
+        }
+        VerticalLayout { alignment: center; Rectangle { height: 24px; width: 48px; border-radius: 12px; background: Theme.warning-soft; Text { text: "Live"; font-size: Theme.font-footnote; font-weight: Theme.weight-semibold; color: Theme.warning-text; horizontal-alignment: center; vertical-alignment: center; } } }
+    }
+}

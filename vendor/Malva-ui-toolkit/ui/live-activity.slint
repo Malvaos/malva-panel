@@ -1,0 +1,78 @@
+// live-activity.slint — compact island pill and expanded Live Activity scoreboard banner.
+// Everything on it is a property: teams, scores, player lines, the status line and the three bases. Tap the compact pill to
+// collapse / expand the card (`expanded`); tap the left or right half of the card to add a point for that team (`tappable: false`
+// turns those taps off when the scores come from your own data). The pill and the card are keyboard buttons.
+import { Theme } from "global.slint";
+import { Pressable } from "pressable.slint";
+
+export component LiveActivity inherits Rectangle {
+    in-out property <int> kc-score: 7;
+    in-out property <int> sf-score: 6;
+    in-out property <bool> expanded: true;
+    in property <string> left-team: "KC";
+    in property <string> right-team: "SF";
+    in property <string> left-player: "LeMoine";
+    in property <string> left-stat: "3.07 ERA";
+    in property <string> right-player: "Stern";
+    in property <string> right-stat: ".312 AVG";
+    in property <string> status: "Bot 9th 3-2, 2 out";
+    in property <bool> on-first: true;
+    in property <bool> on-second: true;
+    in property <bool> on-third: false;
+    in property <bool> tappable: true;
+    callback scored(string);
+
+    width: 304px; height: 152px;
+
+    // Top phone bezel arch + compact island pill
+    Rectangle {
+        x: (parent.width - 232px) / 2; y: 0px; width: 232px; height: 42px; border-radius: 20px;
+        background: Theme.recede; border-width: 2px; border-color: Theme.surface-hi;
+        Rectangle {
+            x: 32px; y: 7px; width: 168px; height: 26px; border-radius: 13px;
+            background: Theme.page;
+            Text { x: 12px; width: 50px; text: "\{root.left-team} \{root.kc-score}"; font-size: Theme.font-caption; font-weight: Theme.weight-semibold; color: Theme.ink; vertical-alignment: center; overflow: elide; }
+            Rectangle { x: 58px; y: 5px; width: 52px; height: 16px; border-radius: 8px; background: Theme.tile; border-width: 1px; border-color: Theme.surface; }
+            Text { x: 114px; width: 42px; text: "\{root.right-team} \{root.sf-score}"; font-size: Theme.font-caption; font-weight: Theme.weight-semibold; color: Theme.ink; horizontal-alignment: right; vertical-alignment: center; overflow: elide; }
+            Pressable { ring-corner: 13px; accessible-label: root.expanded ? "Collapse live activity" : "Expand live activity"; accessible-expanded: root.expanded; clicked => { root.expanded = !root.expanded; } }
+        }
+    }
+
+    // Expanded Live Activity card (fades and shrinks away while `expanded` is false)
+    Rectangle {
+        x: 12px; y: 48px; width: parent.width - 24px; height: 100px; border-radius: 26px;
+        background: Theme.page; border-width: 1.5px; border-color: Theme.surface-hi;
+        drop-shadow-blur: 20px; drop-shadow-color: Theme.shadow; drop-shadow-offset-y: 6px;
+        opacity: root.expanded ? 1 : 0; transform-scale: root.expanded ? 1 : 0.94; transform-origin: { x: 140px, y: 0px };
+        visible: root.expanded || self.opacity > 0.01;
+        animate opacity, transform-scale { duration: Theme.duration-base; easing: ease-out; }
+        accessible-role: groupbox; accessible-label: "\{root.left-team} \{root.kc-score}, \{root.right-team} \{root.sf-score}. \{root.status}";
+
+        // Dynamic Island cutout pill
+        Rectangle { x: (parent.width - 76px) / 2; y: 7px; width: 76px; height: 14px; border-radius: 7px; background: Theme.tile; border-width: 1px; border-color: Theme.surface; }
+
+        // Left team
+        Text { x: 20px; y: 24px; text: root.left-team; font-size: Theme.font-title; font-weight: Theme.weight-bold; color: Theme.mute; }
+        Text { x: 60px; y: 20px; text: root.kc-score; font-size: 28px; font-weight: Theme.weight-bold; color: Theme.ink; }
+        Text { x: 20px; y: 56px; width: 70px; text: root.left-player; font-size: Theme.font-micro; font-weight: Theme.weight-semibold; color: Theme.ink; overflow: elide; }
+        Text { x: 20px; y: 70px; width: 70px; text: root.left-stat; font-size: Theme.font-micro; color: Theme.mute; overflow: elide; }
+
+        // Tight 3-base baseball diamond (2nd base top, 3rd base left, 1st base right): filled = runner on
+        Rectangle { x: 135.5px; y: 33px; width: 9px; height: 9px; transform-rotation: 45deg; border-width: 1.4px; border-color: root.on-second ? Theme.ink : Theme.mute; background: root.on-second ? Theme.ink : Theme.clear; }
+        Rectangle { x: 127.5px; y: 41px; width: 9px; height: 9px; transform-rotation: 45deg; border-width: 1.4px; border-color: root.on-third ? Theme.ink : Theme.mute; background: root.on-third ? Theme.ink : Theme.clear; }
+        Rectangle { x: 143.5px; y: 41px; width: 9px; height: 9px; transform-rotation: 45deg; border-width: 1.4px; border-color: root.on-first ? Theme.ink : Theme.mute; background: root.on-first ? Theme.ink : Theme.clear; }
+        Text { x: 86px; y: 70px; width: 108px; text: root.status; font-size: Theme.font-micro; font-weight: Theme.weight-semibold; color: Theme.ink; horizontal-alignment: center; overflow: elide; }
+
+        // Right team
+        Text { x: 196px; y: 24px; text: root.right-team; font-size: Theme.font-title; font-weight: Theme.weight-bold; color: Theme.mute; }
+        Text { x: 232px; y: 20px; text: root.sf-score; font-size: 28px; font-weight: Theme.weight-bold; color: Theme.ink; }
+        Text { x: 196px; y: 56px; width: 64px; text: root.right-player; font-size: Theme.font-micro; font-weight: Theme.weight-semibold; color: Theme.ink; horizontal-alignment: right; overflow: elide; }
+        Text { x: 196px; y: 70px; width: 64px; text: root.right-stat; font-size: Theme.font-micro; color: Theme.mute; horizontal-alignment: right; overflow: elide; }
+
+        // each half of the card scores for its own team
+        Pressable { x: 0px; width: parent.width / 2; enabled: root.tappable && root.expanded; ring-corner: 26px; accessible-label: "Add a point for \{root.left-team}";
+            clicked => { root.kc-score += 1; root.scored(root.left-team); } }
+        Pressable { x: parent.width / 2; width: parent.width / 2; enabled: root.tappable && root.expanded; ring-corner: 26px; accessible-label: "Add a point for \{root.right-team}";
+            clicked => { root.sf-score += 1; root.scored(root.right-team); } }
+    }
+}

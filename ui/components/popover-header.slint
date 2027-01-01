@@ -1,0 +1,9 @@
+import { Headline, Button, ButtonKind } from "@malva/malva.slint";
+export component PopoverHeader inherits HorizontalLayout {
+    in property <string> title;
+    in property <string> action;
+    callback action-clicked();
+    height: 36px; padding-left: 6px;
+    Headline { text: root.title; vertical-alignment: center; horizontal-stretch: 1; }
+    if root.action != "" : Button { label: root.action; kind: ButtonKind.secondary; compact: true; clicked => { root.action-clicked(); } }
+}

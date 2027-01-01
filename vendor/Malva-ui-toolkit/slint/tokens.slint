@@ -1,0 +1,93 @@
+// slint/tokens.slint — Malva UI toolkit design tokens (Theme, Size, Radius, Space, Typo, Motion, Elevation).
+export { Theme } from "../ui/global.slint";
+export { MalvaControlSize, MalvaStyle, ControlSize, ForceState } from "../ui/malva-style.slint";
+
+export global Size {
+    out property <length> control-sm: 28px;
+    out property <length> control-md: 36px;
+    out property <length> control-lg: 44px;
+    // glyph sizes: 16 for a row or a menu, 20 for a toolbar, 24 where the 2 unit stroke covers whole pixels
+    out property <length> icon-s: 16px;
+    out property <length> icon-m: 20px;
+    out property <length> icon-l: 24px;
+    // the ring that shows keyboard focus: 2 wide, 2 outside the control
+    out property <length> focus-width: 2px;
+    out property <length> focus-offset: 2px;
+    // a field, a menu row, a menu, a dialog, a toast, a window's title bar and a sidebar
+    out property <length> field-height: 42px;
+    out property <length> menu-item: 34px;
+    out property <length> menu-width: 230px;
+    out property <length> dialog-width: 400px;
+    out property <length> toast-width: 380px;
+    out property <length> titlebar: 44px;
+    out property <length> sidebar: 180px;
+}
+
+export global Radius {
+    out property <length> xs: 4px;
+    out property <length> sm: 6px;
+    out property <length> md: 8px;
+    out property <length> lg: 10px;
+    out property <length> xl: 12px;
+    out property <length> xxl: 16px;
+    out property <length> xxxl: 20px;
+    out property <length> card: 28px;
+    out property <length> pill: 999px;
+}
+
+export global Space {
+    out property <length> s1: 4px;
+    out property <length> s2: 8px;
+    out property <length> s3: 12px;
+    out property <length> s4: 16px;
+    out property <length> s5: 24px;
+    out property <length> s6: 32px;
+}
+
+export global Typo {
+    out property <string> font-family: "Inter";
+    out property <length> micro: 10px;
+    out property <length> caption: 11px;
+    out property <length> footnote: 12px;
+    out property <length> body: 13px;
+    out property <length> callout: 14px;
+    out property <length> subhead: 15px;
+    out property <length> headline: 16px;
+    out property <length> title: 22px;
+    out property <length> display: 52px;
+    // code and numbers that must line up
+    out property <string> mono: "JetBrains Mono";
+    out property <length> mono-size: 13px;
+}
+
+// The three shadow steps: a resting card (1), a menu or a toast (2), a dialog (3). Colour comes from Theme.shadow with
+// Theme.shadow-alpha1..3.
+export global Elevation {
+    out property <length> y1: 1px;
+    out property <length> blur1: 3px;
+    out property <length> y2: 6px;
+    out property <length> blur2: 18px;
+    out property <length> y3: 16px;
+    out property <length> blur3: 40px;
+}
+
+export global Motion {
+    // press feedback, pointer hover, a fade, a panel opening and closing
+    out property <duration> press: 90ms;
+    out property <duration> hover: 160ms;
+    out property <duration> fade: 200ms;
+    out property <duration> open: 240ms;
+    out property <duration> close: 160ms;
+    out property <duration> fast: 150ms;
+    out property <duration> base: 220ms;
+    out property <duration> slow: 340ms;
+    out property <duration> slower: 440ms;
+    out property <easing> spring: cubic-bezier(0.3, 1.25, 0.4, 1);
+    out property <easing> decel: cubic-bezier(0.2, 0.9, 0.3, 1);
+    // the standard set: most movement, a fade, something that leaves, an overshoot
+    out property <easing> curve-out: cubic-bezier(0, 0, 0.2, 1);
+    out property <easing> curve-standard: cubic-bezier(0.2, 0, 0, 1);
+    out property <easing> curve-soft: cubic-bezier(0.4, 0, 0.2, 1);
+    out property <easing> curve-spring: cubic-bezier(0.34, 1.35, 0.64, 1);
+    out property <easing> curve-exit: cubic-bezier(0.4, 0, 1, 1);
+}

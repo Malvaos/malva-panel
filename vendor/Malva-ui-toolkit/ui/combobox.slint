@@ -1,0 +1,46 @@
+// combobox.slint — an editable field with a dropdown of suggestions (click, hover or ↑ ↓ ⏎ to choose, Esc to close).
+// The list unrolls from the top of the field and closes when the keyboard focus leaves the control.
+import { Theme } from "global.slint";
+import { Icon, Icons } from "icons.slint";
+
+export component Combobox inherits Rectangle {
+    in property <[string]> options;
+    in-out property <string> text;
+    in-out property <bool> open: false;
+    in property <string> placeholder: "Choose a city";
+    in property <bool> enabled: true;
+    callback picked(string);
+    property <int> hot: -1;
+    property <bool> focused: field.has-focus;
+    function choose(i: int) { if (i >= 0 && i < options.length) { text = options[i]; open = false; hot = -1; root.picked(options[i]); } }
+    changed focused => { if (!focused) { open = false; hot = -1; } }
+    width: 304px; height: 44px;
+    opacity: root.enabled ? 1 : 0.5;
+    accessible-role: combobox; accessible-label: root.placeholder; accessible-value: root.text; accessible-expanded: root.open; accessible-enabled: root.enabled;
+    accessible-action-expand => { root.open = true; }
+    // The field handles the keys itself: a FocusScope around it would be a second Tab stop that swallows typing.
+    Rectangle { border-radius: Theme.radius-xl; background: Theme.surface; border-width: 2px; border-color: field.has-focus || open ? Theme.accent : Theme.clear; animate border-color { duration: Theme.duration-fast; }
+        field := TextInput { x: 12px; width: parent.width - 12px - 44px; height: parent.height - 4px; text <=> root.text; font-size: Theme.font-headline; color: Theme.ink; vertical-alignment: center; enabled: root.enabled;
+            key-pressed(e) => {
+                if (e.text == Key.DownArrow) { open = true; hot = min(options.length - 1, hot + 1); return accept; }
+                if (e.text == Key.UpArrow) { hot = max(0, hot - 1); return accept; }
+                if (e.text == Key.Return && open) { if (hot >= 0) { choose(hot); } else { open = false; } return accept; }
+                if (e.text == Key.Escape) { open = false; hot = -1; return accept; }
+                return reject;
+            } }
+        Text { x: 12px; height: parent.height - 4px; text: placeholder; font-size: Theme.font-headline; color: Theme.faint; vertical-alignment: center; visible: root.text == ""; }
+        Rectangle { x: parent.width - Theme.inset - self.width; y: Theme.inset; height: parent.height - 2 * Theme.inset; width: self.height; border-radius: Theme.radius-sm; background: open ? Theme.accent : Theme.surface-hi; animate background { duration: Theme.duration-base; }
+            Icon { x: (parent.width - 24px) / 2; y: (parent.height - 24px) / 2; size: 24px; d: Icons.chevron-down; tint: Theme.ink; transform-rotation: open ? 180deg : 0deg; animate transform-rotation { duration: Theme.duration-slow; easing: Theme.ease-spring; } }
+            TouchArea { enabled: root.enabled; mouse-cursor: MouseCursor.pointer; accessible-role: button; accessible-label: "Show suggestions"; accessible-action-default => { root.open = !root.open; } clicked => { open = !open; field.focus(); } } }
+    }
+    // The inner panel is pinned to the top of the clip window (y: 0), so the list unrolls downwards and, while the spring
+    // overshoots, the panel does not float up and down inside a taller window.
+    Rectangle { x: 0px; y: 50px; width: parent.width; height: open ? options.length * 32px + 12px : 0px; clip: true; animate height { duration: Theme.duration-slow; easing: Theme.ease-spring; }
+        Rectangle { y: 0px; height: options.length * 32px + 12px; border-radius: 14px; background: Theme.surface-hi;
+            accessible-role: list;
+            for o[i] in options: Rectangle { x: 6px; y: 6px + i * 32px; width: parent.width - 12px; height: 32px; border-radius: Theme.radius-md; background: hot == i ? Theme.surface-top : Theme.clear;
+                accessible-role: list-item; accessible-label: o; accessible-checkable: true; accessible-checked: root.text == o; accessible-action-default => { choose(i); }
+                Text { x: 12px; width: parent.width - 48px; text: o; font-size: Theme.font-callout; color: Theme.ink; vertical-alignment: center; overflow: elide; }
+                Icon { x: parent.width - 30px; y: 4px; size: 24px; d: Icons.check; tint: Theme.accent; visible: root.text == o; }
+                TouchArea { mouse-cursor: MouseCursor.pointer; changed has-hover => { if (self.has-hover) { hot = i; } } clicked => { choose(i); } } } } }
+}

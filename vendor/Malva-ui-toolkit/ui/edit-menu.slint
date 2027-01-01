@@ -1,0 +1,32 @@
+// edit-menu.slint — the floating Cut / Copy / Paste capsule: press highlight, an overflow page (› / ‹) and a caret.
+// Every item is a keyboard button (Tab, then Space / Return).
+import { Theme } from "global.slint";
+import { Icon, Icons } from "icons.slint";
+import { Pressable } from "pressable.slint";
+
+export component EditMenu inherits Rectangle {
+    in property <[string]> primary: ["Cut", "Copy", "Paste", "Delete"];
+    in property <[string]> secondary: ["Look Up", "Share", "Translate"];
+    in property <length> item-width: 58px;
+    in property <length> secondary-width: 74px;
+    in property <length> caret-x: -1px;
+    in-out property <bool> more: false;
+    callback picked(string);
+    property <[string]> items: more ? secondary : primary;
+    property <length> lead: more ? 40px : 4px;
+    property <length> slot: more ? secondary-width : item-width;
+    width: 8px + 36px + items.length * slot; height: 44px; border-radius: 22px; background: Theme.surface-hi;
+    drop-shadow-blur: 24px; drop-shadow-color: Theme.shadow-strong; drop-shadow-offset-y: 8px;
+    animate width { duration: Theme.duration-slow; easing: Theme.ease-spring; }
+    accessible-role: list;
+    Rectangle { x: max(22px, min(parent.width - 22px, caret-x < 0px ? parent.width / 2 : caret-x)) - 6px; y: parent.height - 6px; width: 12px; height: 12px; transform-rotation: 45deg; border-radius: 2px; background: Theme.surface-hi; }
+    for it[i] in items: Rectangle { x: lead + i * slot; y: 4px; width: slot; height: 36px; border-radius: 18px; background: hit.pressed ? Theme.surface-top : Theme.clear;
+        animate x { duration: Theme.duration-slow; easing: Theme.ease-spring; }
+        Text { x: 2px; width: parent.width - 4px; text: it; font-size: Theme.font-callout; font-weight: Theme.weight-medium; color: Theme.ink; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
+        Rectangle { x: parent.width - 0.5px; y: 9px; width: 1px; height: 18px; background: Theme.faint; visible: i < items.length - 1; }
+        hit := Pressable { ring-corner: 18px; accessible-label: it; clicked => { root.picked(it); } } }
+    Rectangle { x: more ? 4px : parent.width - 40px; y: 4px; width: 36px; height: 36px; border-radius: 18px; background: more-hit.pressed ? Theme.surface-top : Theme.clear;
+        animate x { duration: Theme.duration-slow; easing: Theme.ease-spring; }
+        Icon { x: 6px; y: 6px; d: Icons.chevron-right; tint: Theme.ink; transform-rotation: more ? 180deg : 0deg; animate transform-rotation { duration: Theme.duration-slow; easing: Theme.ease-spring; } }
+        more-hit := Pressable { ring-corner: 18px; accessible-label: root.more ? "Back" : "More"; clicked => { more = !more; } } }
+}

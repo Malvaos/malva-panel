@@ -1,0 +1,90 @@
+// virtual-keyboard.slint — numeric keypad with T9 letter sublabels and a backspace key.
+// ⌫ removes only the LAST typed character (it used to wipe the whole number). `max-length` (up to 24) caps the number, `type(d)`
+// types a key from code, `key-pressed(d)` and `backspace()` report what was tapped. Every key is a keyboard button (Tab, then Space / Return).
+//
+// Slint strings cannot be sliced, so the component remembers the value `dialed` had before each key it typed and goes back to it on ⌫.
+// If you assign `dialed` yourself, the first ⌫ afterwards clears it (the history of such a value is unknown); typing then continues as usual.
+import { Theme } from "global.slint";
+import { Icon, Icons } from "icons.slint";
+import { Pressable } from "pressable.slint";
+
+export component VirtualKeyboard inherits Rectangle {
+    in-out property <string> dialed: "";
+    in property <int> max-length: 15;
+    in property <bool> enabled: true;
+    callback key-pressed(string);
+    callback backspace();
+
+    property <[string]> history: ["", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""];       // history[k] = `dialed` before the k-th key we typed
+    property <int> depth: 0;
+    property <string> tail: "";                  // `dialed` exactly as this component last wrote it
+
+    public function type(d: string) {
+        if (root.enabled && root.depth < min(root.max-length, 24)) {
+            root.history[root.depth] = root.dialed;
+            root.dialed = root.dialed + d;
+            root.tail = root.dialed;
+            root.depth += 1;
+            root.key-pressed(d);
+        }
+    }
+    public function erase() {
+        if (root.enabled) {
+            if (root.depth > 0 && root.dialed == root.tail) { root.dialed = root.history[root.depth - 1]; root.depth -= 1; }
+            else { root.dialed = ""; root.depth = 0; }
+            root.tail = root.dialed;
+            root.backspace();
+        }
+    }
+
+    width: 304px; height: 152px; border-radius: Theme.radius-2xl; background: Theme.recede;
+    opacity: root.enabled ? 1 : 0.5;
+    accessible-role: groupbox; accessible-label: "Keypad"; accessible-enabled: root.enabled;
+
+    for key[i] in [
+        { d: "1", sub: " " }, { d: "2", sub: "ABC" }, { d: "3", sub: "DEF" },
+        { d: "4", sub: "GHI" }, { d: "5", sub: "JKL" }, { d: "6", sub: "MNO" },
+        { d: "7", sub: "PQRS" }, { d: "8", sub: "TUV" }, { d: "9", sub: "WXYZ" },
+        { d: "", sub: "" }, { d: "0", sub: " " }, { d: "del", sub: "" }
+    ]: Rectangle {
+        property <int> gx: mod(i, 3);
+        property <int> gy: Math.floor(i / 3);
+        x: 10px + gx * 96px;
+        y: 8px + gy * 35px;
+        width: 92px; height: 31px;
+        border-radius: Theme.radius-md;
+        visible: key.d != "";
+        background: i == 11 ? Theme.clear : (hit.pressed ? Theme.surface-top : Theme.surface);
+        if i < 11: Text {
+            y: key.sub == "" || key.sub == " " ? 0px : 1px;
+            width: 92px;
+            height: key.sub == "" || key.sub == " " ? 31px : 17px;
+            text: key.d;
+            font-size: 14px;
+            font-weight: Theme.weight-semibold;
+            color: Theme.ink;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+        if key.sub != "" && key.sub != " ": Text {
+            y: 19px; width: 92px; height: 10px;
+            text: key.sub;
+            font-size: 7.5px;
+            font-weight: Theme.weight-bold;
+            letter-spacing: 1px;
+            color: Theme.mute;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+        if i == 11: Icon {
+            x: 35px; y: 4.5px; size: 22px;
+            d: Icons.backspace;
+            tint: hit.pressed ? Theme.accent : Theme.ink;
+        }
+        hit := Pressable {
+            enabled: root.enabled && key.d != ""; keyboard: key.d != ""; ring-corner: Theme.radius-md;
+            accessible-label: i == 11 ? "Delete" : (key.sub == "" || key.sub == " " ? key.d : "\{key.d} \{key.sub}");
+            clicked => { if (i == 11) { root.erase(); } else { root.type(key.d); } }
+        }
+    }
+}

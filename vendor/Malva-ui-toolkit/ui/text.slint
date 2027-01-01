@@ -1,0 +1,9 @@
+// text.slint — typography elements. Each one is a Text with a fixed role in the type scale.
+import { Theme } from "global.slint";
+
+export component Label inherits Text { font-size: Theme.font-body; font-weight: Theme.weight-regular; color: Theme.ink; vertical-alignment: center; }
+export component Headline inherits Text { font-size: Theme.font-headline; font-weight: Theme.weight-semibold; color: Theme.ink; }
+export component Title inherits Text { font-size: Theme.font-title; font-weight: Theme.weight-semibold; color: Theme.ink; }
+export component Display inherits Text { font-size: Theme.font-display; font-weight: Theme.weight-thin; color: Theme.ink; }
+export component Caption inherits Text { font-size: Theme.font-footnote; font-weight: Theme.weight-regular; color: Theme.mute; }
+export component Overline inherits Text { font-size: Theme.font-caption; font-weight: Theme.weight-semibold; letter-spacing: 1.6px; color: Theme.mute; }

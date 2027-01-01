@@ -1,0 +1,46 @@
+// menu-bar.slint — the application menu bar: titles, hover-to-switch dropdowns, tap outside to close, a status readout.
+// Up to five menus: give each title its entries in menu0 … menu4.
+// Keyboard (after opening a menu): ← → switch menus, ↑ ↓ move (jumping over separators and disabled items), ⏎ chooses, Esc closes.
+import { Theme } from "global.slint";
+import { Entry, MenuList, MenuNav } from "menu.slint";
+
+export component MenuBar inherits Rectangle {
+    in property <[string]> titles;
+    in property <[Entry]> menu0;
+    in property <[Entry]> menu1;
+    in property <[Entry]> menu2;
+    in property <[Entry]> menu3;
+    in property <[Entry]> menu4;
+    in property <string> status;
+    in-out property <int> open: -1;
+    in-out property <string> picked: "";
+    callback activated(string);
+    property <length> bar: 24px;
+    property <int> hot: -1;                 // highlighted row of the open menu (only one menu is open at a time)
+    function entries-of(n: int) -> [Entry] { return n == 0 ? menu0 : (n == 1 ? menu1 : (n == 2 ? menu2 : (n == 3 ? menu3 : menu4))); }
+    function choose(k: int) {
+        let es = entries-of(open);
+        if (k >= 0 && k < es.length && !MenuNav.skippable(es, k)) { picked = es[k].text; open = -1; hot = -1; root.activated(picked); }
+    }
+    changed open => { hot = -1; }
+    width: 312px; height: bar; background: Theme.surface;
+    TouchArea { x: 0px; y: 0px; width: parent.width; height: 420px; visible: open >= 0; clicked => { open = -1; } }
+    fs := FocusScope { key-pressed(e) => {
+        if (open < 0) { return reject; }
+        if (e.text == Key.Escape) { open = -1; return accept; }
+        if (e.text == Key.LeftArrow) { open = Math.mod(open - 1 + titles.length, max(1, titles.length)); return accept; }
+        if (e.text == Key.RightArrow) { open = Math.mod(open + 1, max(1, titles.length)); return accept; }
+        if (e.text == Key.DownArrow) { hot = MenuNav.step(entries-of(open), hot, 1); return accept; }
+        if (e.text == Key.UpArrow) { hot = MenuNav.step(entries-of(open), hot < 0 ? entries-of(open).length : hot, -1); return accept; }
+        if (e.text == Key.Return) { choose(hot); return accept; }
+        reject } }
+    HorizontalLayout { x: 6px; y: 0px; width: parent.width - 100px; height: bar; alignment: start; spacing: 0px;
+        for t[i] in titles: Rectangle { width: lbl.preferred-width + 20px; height: bar;
+            property <[Entry]> items: i == 0 ? menu0 : (i == 1 ? menu1 : (i == 2 ? menu2 : (i == 3 ? menu3 : menu4)));
+            Rectangle { x: 2px; y: 2px; width: parent.width - 4px; height: bar - 4px; border-radius: 5px; background: open == i ? Theme.accent : Theme.clear; }
+            lbl := Text { x: 10px; height: bar; text: t; font-size: Theme.font-footnote; font-weight: i == 0 ? 700 : 400; color: Theme.ink; vertical-alignment: center; }
+            ta := TouchArea { mouse-cursor: MouseCursor.pointer; accessible-role: button; accessible-label: t; accessible-expanded: open == i; accessible-action-default => { open = open == i ? -1 : i; }
+                clicked => { open = open == i ? -1 : i; fs.focus(); } changed has-hover => { if (self.has-hover && open >= 0) { open = i; } } }
+            MenuList { visible: open == i; x: min(0px, root.width - 8px - 6px - parent.x - self.width); y: bar + 2px; entries: items; hot <=> root.hot; pick(k) => { root.choose(k); } } } }
+    Text { x: parent.width - 108px; y: 0px; width: 100px; height: bar; text: status; font-size: Theme.font-footnote; color: Theme.mute; horizontal-alignment: right; vertical-alignment: center; overflow: elide; }
+}

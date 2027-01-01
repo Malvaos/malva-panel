@@ -1,0 +1,92 @@
+// banner.slint — an inline message that stays on the page: icon, title, text, an optional action and a close button.
+import { Theme } from "global.slint";
+import { Size, Radius, Space, Typo } from "../slint/tokens.slint";
+import { Glyph } from "malva-icons.slint";
+import { Tone, ToneColors } from "tone.slint";
+
+export component Banner inherits Rectangle {
+    in property <Tone> tone: Tone.info;
+    in property <string> title;
+    in property <string> text;
+    in property <string> action;
+    in property <bool> closable: false;
+    callback action-clicked();
+    callback closed();
+    // As tall as its words need (48 at least): the title and the text wrap rather than being cut off.
+    height: max(48px, words.preferred-height + 2 * (Space.s4 - 2px));
+    border-radius: Radius.xl;
+    background: ToneColors.soft(tone);
+    border-width: 1px;
+    border-color: ToneColors.strong(tone).with-alpha(0.30);
+    HorizontalLayout {
+        padding: Space.s4 - 2px;
+        spacing: Space.s3;
+        Glyph {
+            name: ToneColors.glyph(root.tone);
+            tint: ToneColors.text(root.tone);
+            size: Size.icon-l;
+        }
+        words := VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 2px;
+            alignment: center;
+            if root.title != "": Text {
+                text: root.title;
+                font-family: Typo.font-family;
+                font-size: Typo.callout;
+                font-weight: Theme.weight-semibold;
+                color: Theme.text;
+                wrap: word-wrap;
+            }
+            if root.text != "": Text {
+                text: root.text;
+                font-family: Typo.font-family;
+                font-size: Typo.callout;
+                color: Theme.text-2;
+                wrap: word-wrap;
+            }
+        }
+        if root.action != "": Rectangle {
+            width: act-label.preferred-width + 20px;
+            height: 32px;
+            y: (parent.height - self.height) / 2;
+            border-radius: Radius.md;
+            background: act.has-hover ? ToneColors.strong(root.tone).with-alpha(0.16) : transparent;
+            act-label := Text {
+                x: 10px;
+                text: root.action;
+                font-family: Typo.font-family;
+                font-size: Typo.body;
+                font-weight: Theme.weight-semibold;
+                color: ToneColors.text(root.tone);
+                vertical-alignment: center;
+            }
+            act := TouchArea {
+                mouse-cursor: pointer;
+                clicked => {
+                    root.action-clicked();
+                }
+            }
+        }
+        if root.closable: Rectangle {
+            width: 28px;
+            height: 28px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 14px;
+            background: cl.has-hover ? Theme.icon-hover : transparent;
+            Glyph {
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                name: "close";
+                tint: Theme.text-2;
+                size: Size.icon-s;
+            }
+            cl := TouchArea {
+                mouse-cursor: pointer;
+                clicked => {
+                    root.closed();
+                }
+            }
+        }
+    }
+}

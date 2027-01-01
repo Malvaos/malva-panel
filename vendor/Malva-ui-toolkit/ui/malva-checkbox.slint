@@ -1,0 +1,239 @@
+// Malva OS desktop checkbox for Slint (light/dark, 3 sizes, mixed dash state, keyboard focus ring).
+//
+//     import { MalvaCheckbox } from "malva-checkbox.slint";
+//     import { MalvaStyle, MalvaControlSize } from "malva-style.slint";
+//
+//     MalvaCheckbox { text: "Remember me"; checked <=> root.remember; }
+//     MalvaCheckbox { text: "Send reports"; toggled(v) => { root.send = v; } }
+//
+// What it reproduces (regular size): a 14 pt rounded square; unchecked = white (light) or 12 % white (dark) with a hairline
+// edge, a faint vertical sheen and a 0.5 pt shadow; checked or mixed = the accent colour with a top-lit sheen and a white
+// check mark (or a white dash for the mixed state); pressed = darker fill; keyboard focus = a 3 pt accent ring at 50 % (65 % in
+// dark); disabled = 50 % opacity; inactive window = grey fill. No hover change, because macOS has none. The label is 13 pt,
+// 6 pt from the box, in the system label colour. Colours and sheens are the same as in malva-radio.slint.
+//
+// Behaviour: a click, or Space while the box has keyboard focus, toggles it. A mixed box becomes checked, as on macOS.
+// Click anywhere on the label to toggle. Tab reaches it; the focus ring only shows for keyboard focus, not for a click.
+//
+// A parent box whose state comes from its children (a "Select all"): turn `auto-toggle` off, bind `checked` and
+// `indeterminate` to the children, and set the children in `toggled`:
+//
+//     MalvaCheckbox {
+//         text: "Select all";
+//         auto-toggle: false;
+//         checked: root.a && root.b && root.c;
+//         indeterminate: (root.a || root.b || root.c) && !(root.a && root.b && root.c);
+//         toggled(v) => { root.a = v; root.b = v; root.c = v; }
+//     }
+//
+// Switch appearance for the whole app with `MalvaStyle.dark = true;`, or per control with `dark: true;`.
+// Change the accent in one place with `MalvaStyle.accent-light` / `MalvaStyle.accent-dark`.
+//
+// Sizes: regular 14 / small 12 / mini 10 pt (corner 3.5 / 3 / 2.5, text 13 / 11 / 10).
+
+import { MalvaStyle, MalvaControlSize } from "malva-style.slint";
+
+export component MalvaCheckbox inherits Rectangle {
+    in-out property <bool> checked: false;
+    // The mixed state ("some, but not all"). It is drawn instead of the check mark.
+    in-out property <bool> indeterminate: false;
+    in property <bool> enabled: true;
+    in property <string> text;
+    in property <MalvaControlSize> control-size: MalvaControlSize.regular;
+    in property <bool> dark: MalvaStyle.dark;
+    in property <color> accent: root.dark ? MalvaStyle.accent-dark : MalvaStyle.accent-light;
+    in property <bool> window-active: true;
+    in property <string> font-family: "Inter";
+    // true: the box flips `checked` itself. false: it only reports the new value through `toggled`, and the owner decides.
+    in property <bool> auto-toggle: true;
+    // For specimen sheets: draw a state without touching the control.
+    in property <bool> force-pressed: false;
+    in property <bool> force-focus: false;
+    // The value the box is going to: `true` for unchecked or mixed, `false` for checked.
+    callback toggled(bool);
+
+    property <bool> kbd: false;
+    property <bool> down: (ta.pressed || root.force-pressed) && root.enabled;
+    property <bool> show-ring: (root.kbd || root.force-focus) && root.enabled;
+    // Checked and mixed look the same except for the glyph.
+    property <bool> marked: root.checked || root.indeterminate;
+
+    // Metrics (points).
+    property <length> d: root.control-size == MalvaControlSize.regular ? 14px : root.control-size == MalvaControlSize.small ? 12px : 10px;
+    property <length> corner: root.control-size == MalvaControlSize.regular ? 3.5px : root.control-size == MalvaControlSize.small ? 3px : 2.5px;
+    property <length> check-stroke: root.control-size == MalvaControlSize.regular ? 1.7px : root.control-size == MalvaControlSize.small ? 1.5px : 1.3px;
+    property <length> dash-w: root.control-size == MalvaControlSize.regular ? 8px : root.control-size == MalvaControlSize.small ? 7px : 6px;
+    property <length> dash-h: root.control-size == MalvaControlSize.regular ? 2px : root.control-size == MalvaControlSize.small ? 1.75px : 1.5px;
+    property <length> text-size: root.control-size == MalvaControlSize.regular ? 13px : root.control-size == MalvaControlSize.small ? 11px : 10px;
+    property <length> gap: root.control-size == MalvaControlSize.regular ? 6px : 5px;
+    property <length> row-h: root.control-size == MalvaControlSize.regular ? 18px : root.control-size == MalvaControlSize.small ? 16px : 14px;
+
+    // Colours.
+    property <color> fill:
+        root.marked
+            ? (!root.window-active ? (root.dark ? #636366 : #B4B4B6) : root.down ? root.accent.mix(#000000, 0.82) : root.accent)
+            : root.dark
+                ? (root.down ? #FFFFFF33 : #FFFFFF1F)
+                : (root.down ? #E3E3E3 : #FFFFFF);
+    property <color> edge:
+        (root.marked && root.window-active) ? root.accent.mix(#000000, 0.88) : root.dark ? #FFFFFF2E : #00000038;
+    property <color> label-color:
+        !root.enabled ? (root.dark ? #FFFFFF40 : #00000040) : (root.dark ? #FFFFFFD9 : #000000D9);
+
+    function press() {
+        if root.enabled {
+            if root.auto-toggle {
+                root.checked = root.indeterminate ? true : !root.checked;
+                root.indeterminate = false;
+                root.toggled(root.checked);
+            } else {
+                root.toggled(root.indeterminate ? true : !root.checked);
+            }
+        }
+    }
+
+    height: root.row-h;
+    width: root.text != "" ? root.d + root.gap + lbl.preferred-width : root.d;
+
+    // Assistive technology: a checkbox with a label and a (tri-state) value, operable by its default action.
+    accessible-role: checkbox;
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    accessible-label: root.text;
+    accessible-enabled: root.enabled;
+    accessible-action-default => {
+        root.press();
+    }
+
+    ctl := Rectangle {
+        x: 0px;
+        y: (root.height - self.height) / 2;
+        width: root.d;
+        height: root.d;
+        opacity: root.enabled ? 1 : 0.5;
+
+        // Keyboard focus ring: 3 pt, starts at the box's edge and follows its corner.
+        Rectangle {
+            x: -3px;
+            y: -3px;
+            width: parent.width + 6px;
+            height: parent.height + 6px;
+            border-radius: root.corner + 3px;
+            border-width: 3px;
+            border-color: root.accent.with-alpha(root.dark ? 0.65 : 0.5);
+            background: transparent;
+            opacity: root.show-ring ? 1 : 0;
+            animate opacity { duration: 90ms; easing: ease-out; }
+        }
+        // The box and its outer shadow.
+        Rectangle {
+            width: parent.width;
+            height: parent.height;
+            border-radius: root.corner;
+            background: root.fill;
+            // (none for the translucent dark box: its shadow would show through the fill)
+            drop-shadow-color: root.marked ? #00000040 : root.dark ? #00000000 : #00000024;
+            drop-shadow-offset-y: 0.5px;
+            drop-shadow-blur: 1px;
+            animate background { duration: 100ms; easing: ease-out; }
+        }
+        // Sheen, checked or mixed: lit from the top, a touch darker at the bottom.
+        Rectangle {
+            width: parent.width;
+            height: parent.height;
+            border-radius: root.corner;
+            background: @linear-gradient(180deg, #FFFFFF33 0%, #FFFFFF00 55%, #00000012 100%);
+            opacity: root.marked && root.window-active ? 1 : 0;
+            animate opacity { duration: 100ms; easing: ease-out; }
+        }
+        // Sheen, unchecked light: white fading to a very light grey at the bottom.
+        Rectangle {
+            width: parent.width;
+            height: parent.height;
+            border-radius: root.corner;
+            background: @linear-gradient(180deg, #FFFFFF00 0%, #0000000D 100%);
+            opacity: !root.marked && !root.dark && !root.down ? 1 : 0;
+        }
+        // Sheen, unchecked dark: a little light at the top.
+        Rectangle {
+            width: parent.width;
+            height: parent.height;
+            border-radius: root.corner;
+            background: @linear-gradient(180deg, #FFFFFF14 0%, #FFFFFF00 100%);
+            opacity: !root.marked && root.dark && !root.down ? 1 : 0;
+        }
+        // The hairline edge.
+        Rectangle {
+            width: parent.width;
+            height: parent.height;
+            border-radius: root.corner;
+            border-width: 1px;   // not the 0.5 pt hairline: a 1x screen draws a half pixel at half strength
+            border-color: root.edge;
+            background: transparent;
+        }
+        // The check mark, drawn on a 14 x 14 grid and scaled to the box.
+        Path {
+            width: parent.width;
+            height: parent.height;
+            viewbox-width: 14;
+            viewbox-height: 14;
+            commands: "M 3.7 7.3 L 6.1 9.7 L 10.3 4.5";
+            stroke: #FFFFFF;
+            stroke-width: root.check-stroke;
+            stroke-line-cap: round;
+            stroke-line-join: round;
+            fill: transparent;
+            opacity: root.checked && !root.indeterminate ? 1 : 0;
+            animate opacity { duration: 100ms; easing: ease-out; }
+        }
+        // The mixed-state dash.
+        Rectangle {
+            width: root.dash-w;
+            height: root.dash-h;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            border-radius: self.height / 2;
+            background: #FFFFFF;
+            opacity: root.indeterminate ? 1 : 0;
+            animate opacity { duration: 100ms; easing: ease-out; }
+        }
+    }
+    lbl := Text {
+        x: root.d + root.gap;
+        y: 0px;
+        height: root.height;
+        text: root.text;
+        font-family: root.font-family;
+        font-size: root.text-size;
+        color: root.label-color;
+        vertical-alignment: center;
+        visible: root.text != "";
+    }
+    fs := FocusScope {
+        focus-on-click: false;
+        enabled: root.enabled;
+        focus-gained(reason) => {
+            root.kbd = reason == FocusReason.tab-navigation;
+        }
+        focus-lost => {
+            root.kbd = false;
+        }
+        key-pressed(e) => {
+            if e.text == " " && root.enabled {
+                root.press();
+                return accept;
+            }
+            return reject;
+        }
+    }
+    ta := TouchArea {
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down && root.enabled {
+                fs.focus();
+            }
+        }
+        clicked => {
+            root.press();
+        }
+    }
+}

@@ -1,0 +1,11 @@
+import { Theme, ProgressBar, Label, Caption } from "@malva/malva.slint";
+export component BatteryCard inherits Rectangle {
+    in property <float> level: 0.86;
+    in property <string> text: "86%  -  5 h 40 min left";
+    in property <bool> low;
+    height: 72px; border-radius: Theme.radius-3xl; background: Theme.surface;
+    VerticalLayout { padding: 14px; spacing: 8px; alignment: center;
+        HorizontalLayout { Label { text: "Battery"; font-weight: Theme.weight-semibold; horizontal-stretch: 1; } Caption { text: root.text; } }
+        ProgressBar { value: root.level; tone: root.low ? Theme.danger : Theme.success; label: "Battery"; }
+    }
+}

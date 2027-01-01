@@ -1,0 +1,37 @@
+// tab-bar.slint — floating capsule tab bar; the selected tab takes the accent colour.
+// Click a tab, or Tab to the bar and use ← →. Labels are elided when a tab is too narrow.
+import { Theme } from "global.slint";
+import { Icon } from "icons.slint";
+import { FocusRing } from "focus-ring.slint";
+
+export component TabBar inherits Rectangle {
+    in property <[string]> icons;
+    in property <[string]> labels;
+    in-out property <int> current: 0;
+    in property <bool> enabled: true;
+    callback edited(int);
+    property <bool> kbd: false;
+    function select(i: int) { if (root.enabled && i >= 0 && i < icons.length) { current = i; root.edited(i); } }
+    width: icons.length * 57px + 8px; height: 66px; border-radius: 33px; background: Theme.surface;
+    opacity: root.enabled ? 1 : 0.5;
+    accessible-role: tab-list; accessible-enabled: root.enabled;
+    Rectangle { visible: current >= 0 && current < icons.length; x: 4px + current * 57px; y: 4px; width: 57px; height: 58px; border-radius: 29px; background: Theme.surface-hi; animate x { duration: Theme.duration-slower; easing: Theme.ease-spring; } }
+    for ic[i] in icons: Rectangle { x: 4px + i * 57px; width: 57px;
+        Icon { x: 16px; y: 10px; d: ic; tint: current == i ? Theme.accent : Theme.mute; animate tint { duration: Theme.duration-base; } }
+        Text { x: 2px; y: 40px; width: 53px; text: labels[i]; font-size: Theme.font-micro; font-weight: Theme.weight-semibold; color: current == i ? Theme.accent : Theme.mute; horizontal-alignment: center; overflow: elide; }
+        TouchArea { enabled: root.enabled; mouse-cursor: MouseCursor.pointer; accessible-role: tab; accessible-label: labels[i]; accessible-checkable: true; accessible-checked: current == i;
+            accessible-action-default => { root.select(i); } clicked => { root.select(i); } } }
+    FocusRing { shown: root.kbd && root.enabled; corner: 33px; }
+    fs := FocusScope {
+        enabled: root.enabled; focus-on-click: false;
+        focus-gained(reason) => { root.kbd = reason == FocusReason.tab-navigation; }
+        focus-lost => { root.kbd = false; }
+        key-pressed(e) => {
+            if (e.text == Key.LeftArrow) { root.select(current - 1); return accept; }
+            if (e.text == Key.RightArrow) { root.select(current + 1); return accept; }
+            if (e.text == Key.Home) { root.select(0); return accept; }
+            if (e.text == Key.End) { root.select(icons.length - 1); return accept; }
+            return reject;
+        }
+    }
+}

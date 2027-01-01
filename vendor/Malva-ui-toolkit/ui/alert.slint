@@ -1,0 +1,24 @@
+// alert.slint — modal alert card with a secondary and a (by default critical) primary action.
+// The card grows with its text: a long title or message wraps instead of running into the buttons.
+import { Button, ButtonKind } from "buttons.slint";
+import { Theme } from "global.slint";
+
+export component Alert inherits Rectangle {
+    in property <string> title;
+    in property <string> message;
+    in property <string> cancel-label: "Cancel";
+    in property <string> confirm-label: "Delete";
+    in property <ButtonKind> confirm-kind: ButtonKind.critical;
+    callback cancelled();
+    callback confirmed();
+    property <length> title-h: max(22px, ttl.preferred-height);
+    property <length> message-h: max(16px, msg.preferred-height);
+    property <length> buttons-y: 20px + title-h + 4px + message-h + 22px;
+    width: 250px; height: buttons-y + 42px + 16px; border-radius: 26px; background: Theme.surface;
+    drop-shadow-blur: 30px; drop-shadow-color: Theme.shadow; drop-shadow-offset-y: 10px;
+    accessible-role: groupbox; accessible-label: root.title; accessible-description: root.message;
+    ttl := Text { x: 16px; y: 20px; width: parent.width - 32px; text: title; font-size: 17px; font-weight: Theme.weight-semibold; color: Theme.ink; horizontal-alignment: center; wrap: word-wrap; }
+    msg := Text { x: 16px; y: 20px + title-h + 4px; width: parent.width - 32px; text: message; font-size: Theme.font-body; color: Theme.mute; horizontal-alignment: center; wrap: word-wrap; }
+    Button { x: 14px; y: buttons-y; width: 108px; height: 42px; label: cancel-label; kind: ButtonKind.secondary; clicked => { root.cancelled(); } }
+    Button { x: 128px; y: buttons-y; width: 108px; height: 42px; label: confirm-label; kind: confirm-kind; clicked => { root.confirmed(); } }
+}

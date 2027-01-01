@@ -1,0 +1,6 @@
+// apple-checkbox.slint — compatibility alias for MalvaCheckbox (the canonical name is MalvaCheckbox).
+// AppleCheckbox is a thin wrapper component: re-exporting one component under two names makes the Slint 1.18 compiler panic
+// when this file is compiled on its own.
+import { MalvaCheckbox } from "malva-checkbox.slint";
+export { MalvaCheckbox }
+export component AppleCheckbox inherits MalvaCheckbox { }

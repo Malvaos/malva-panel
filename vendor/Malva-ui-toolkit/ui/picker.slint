@@ -1,0 +1,87 @@
+// picker.slint — the cylinder Wheel (drag, tap, scroll or ↑ ↓; snaps to rows) and a three-column TimePicker.
+import { Theme } from "global.slint";
+
+export component Wheel inherits Rectangle {
+    in property <[string]> items;
+    in-out property <float> pos: 0;
+    in property <bool> enabled: true;
+    in property <string> label;
+    out property <int> index: max(0, min(items.length - 1, round(pos)));
+    out property <string> value: items[index];
+    property <length> rh: 36px;
+    property <length> rad: 88px;
+    property <bool> dragging: false;
+    property <float> p0: 0;
+    property <length> y0: 0px;
+    property <length> scroll-acc: 0px;
+    property <bool> kbd: false;
+    function go(delta: int) { pos = max(0, min(items.length - 1, round(pos) + delta)); }
+    height: 160px; clip: true;
+    opacity: root.enabled ? 1 : 0.5;
+    animate pos { duration: dragging ? 0ms : Theme.duration-slow; easing: Theme.ease-decel; }
+    accessible-role: spinbox; accessible-label: root.label; accessible-value: root.value; accessible-enabled: root.enabled;
+    accessible-action-increment => { root.go(1); }
+    accessible-action-decrement => { root.go(-1); }
+    for t[i] in items: Text {
+        property <float> d: i - pos;
+        property <angle> a: d * 24deg;
+        width: parent.width; height: rh;
+        y: (parent.height - rh) / 2 + rad * Math.sin(a);
+        visible: Math.abs(d) < 3.7;
+        transform-scale-y: Math.cos(a);
+        text: t; font-size: 24px; font-weight: Math.abs(d) < 0.5 ? 500 : 400;
+        color: Theme.ink.mix(Theme.tile, max(0, min(1, 1.1 - 0.34 * Math.abs(d))));
+        horizontal-alignment: center; vertical-alignment: center;
+    }
+    // keyboard focus ring, drawn inside the clip
+    Rectangle { border-radius: Theme.radius-lg; border-width: 2px; border-color: Theme.accent.with-alpha(0.65); background: transparent;
+        opacity: root.kbd && root.enabled ? 1 : 0; animate opacity { duration: 90ms; easing: ease-out; } }
+    fs := FocusScope {
+        enabled: root.enabled; focus-on-click: false;
+        focus-gained(reason) => { root.kbd = reason == FocusReason.tab-navigation; }
+        focus-lost => { root.kbd = false; }
+        key-pressed(e) => {
+            if (e.text == Key.UpArrow) { root.go(-1); return accept; }
+            if (e.text == Key.DownArrow) { root.go(1); return accept; }
+            if (e.text == Key.PageUp) { root.go(-3); return accept; }
+            if (e.text == Key.PageDown) { root.go(3); return accept; }
+            if (e.text == Key.Home) { root.go(-items.length); return accept; }
+            if (e.text == Key.End) { root.go(items.length); return accept; }
+            return reject;
+        }
+    }
+    ta := TouchArea {
+        enabled: root.enabled;
+        pointer-event(e) => {
+            if (e.kind == PointerEventKind.down) { dragging = true; p0 = pos; y0 = self.mouse-y; }
+            if (e.kind == PointerEventKind.up) {
+                dragging = false;
+                if (Math.abs((self.mouse-y - y0) / 1px) < 5) {
+                    let r = Math.asin(max(-1, min(1, (self.mouse-y - parent.height / 2) / rad))) / 24deg;
+                    pos = max(0, min(items.length - 1, round(pos + r)));
+                } else { pos = max(0, min(items.length - 1, round(pos))); }
+            }
+            if (e.kind == PointerEventKind.cancel) { dragging = false; pos = max(0, min(items.length - 1, round(pos))); }
+        }
+        moved => { if (self.pressed) { pos = max(-0.4, min(items.length - 0.6, p0 - (self.mouse-y - y0) / rh)); } }
+        // A touchpad sends many small scroll events per swipe: collect them and step one row per 24 px, so the wheel does not race.
+        scroll-event(e) => {
+            scroll-acc += e.delta-y;
+            if (scroll-acc <= -24px) { root.go(1); scroll-acc = 0px; }
+            else if (scroll-acc >= 24px) { root.go(-1); scroll-acc = 0px; }
+            return accept;
+        }
+    }
+}
+
+export component TimePicker inherits Rectangle {
+    in-out property <float> hour-pos: 6;
+    in-out property <float> minute-pos: 30;
+    in-out property <float> period-pos: 0;
+    out property <string> readout: "\{hh.value}:\{mm.value} \{ap.value}";
+    width: 304px; height: 160px;
+    Rectangle { x: 0px; y: 62px; width: 304px; height: 36px; border-radius: Theme.radius-lg; background: Theme.surface; }
+    hh := Wheel { x: 16px; y: 0px; width: 88px; label: "Hour"; items: ["1","2","3","4","5","6","7","8","9","10","11","12"]; pos <=> root.hour-pos; }
+    mm := Wheel { x: 112px; y: 0px; width: 88px; label: "Minute"; items: ["00","01","02","03","04","05","06","07","08","09","10","11","12","13","14","15","16","17","18","19","20","21","22","23","24","25","26","27","28","29","30","31","32","33","34","35","36","37","38","39","40","41","42","43","44","45","46","47","48","49","50","51","52","53","54","55","56","57","58","59"]; pos <=> root.minute-pos; }
+    ap := Wheel { x: 208px; y: 0px; width: 80px; label: "AM or PM"; items: ["AM", "PM"]; pos <=> root.period-pos; }
+}

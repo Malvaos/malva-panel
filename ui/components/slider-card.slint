@@ -1,0 +1,12 @@
+import { Theme, Slider, Caption } from "@malva/malva.slint";
+import { Glyph } from "@malva/malva.slint";
+// The toolkit Slider (capsule thumb) in a labelled card.
+export component SliderCard inherits Rectangle {
+    in property <string> glyph; in property <string> title;
+    in-out property <float> value: 0.5;
+    callback edited(float);
+    height: 88px; border-radius: Theme.radius-3xl; background: Theme.surface;
+    Caption { x: 16px; y: 10px; height: 18px; text: root.title; font-weight: Theme.weight-semibold; }
+    Glyph { x: 16px; y: 45px; name: root.glyph; size: 20px; tint: Theme.mute; }
+    Slider { x: 44px; y: 28px; width: parent.width - 56px; value <=> root.value; label: root.title; edited(v) => { root.edited(v); } }
+}

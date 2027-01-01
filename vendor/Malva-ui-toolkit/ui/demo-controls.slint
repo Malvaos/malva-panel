@@ -1,0 +1,104 @@
+// Unified specimen window for malva-checkbox.slint and malva-radio.slint in Light and Dark appearances.
+import { MalvaCheckbox } from "malva-checkbox.slint";
+import { MalvaRadio, MalvaRadioGroup } from "malva-radio.slint";
+import { MalvaControlSize } from "malva-style.slint";
+
+component CheckboxPanel inherits Rectangle {
+    in property <bool> dark;
+    in property <string> title;
+    property <bool> a: true;
+    property <bool> b: false;
+    property <bool> c: true;
+    horizontal-stretch: 1; max-width: 10000px;
+    background: root.dark ? #1E1E1F : #F5F5F7;
+    border-radius: 10px;
+
+    VerticalLayout {
+        padding: 22px;
+        spacing: 11px;
+        alignment: start;
+        Text {
+            text: root.title;
+            font-family: "Inter";
+            font-size: 13px;
+            font-weight: 600;
+            color: root.dark ? #FFFFFFD9 : #000000D9;
+        }
+        MalvaCheckbox { text: "Unchecked"; dark: root.dark; }
+        MalvaCheckbox { text: "Checked"; checked: true; dark: root.dark; }
+        MalvaCheckbox { text: "Mixed"; indeterminate: true; dark: root.dark; }
+        MalvaCheckbox { text: "Pressed"; force-pressed: true; dark: root.dark; }
+        MalvaCheckbox { text: "Pressed, checked"; checked: true; force-pressed: true; dark: root.dark; }
+        MalvaCheckbox { text: "Keyboard focus"; checked: true; force-focus: true; dark: root.dark; }
+        MalvaCheckbox { text: "Disabled"; enabled: false; dark: root.dark; }
+        MalvaCheckbox { text: "Disabled, checked"; enabled: false; checked: true; dark: root.dark; }
+        MalvaCheckbox { text: "Window inactive, checked"; window-active: false; checked: true; dark: root.dark; }
+        MalvaCheckbox { text: "Small"; control-size: MalvaControlSize.small; checked: true; dark: root.dark; }
+        MalvaCheckbox { text: "Mini"; control-size: MalvaControlSize.mini; checked: true; dark: root.dark; }
+        MalvaCheckbox {
+            text: "Select all";
+            dark: root.dark;
+            auto-toggle: false;
+            checked: root.a && root.b && root.c;
+            indeterminate: (root.a || root.b || root.c) && !(root.a && root.b && root.c);
+            toggled(v) => { root.a = v; root.b = v; root.c = v; }
+        }
+        HorizontalLayout { padding-left: 18px; MalvaCheckbox { text: "Wi-Fi"; dark: root.dark; checked <=> root.a; } }
+        HorizontalLayout { padding-left: 18px; MalvaCheckbox { text: "Bluetooth"; dark: root.dark; checked <=> root.b; } }
+        HorizontalLayout { padding-left: 18px; MalvaCheckbox { text: "MalvaDrop"; dark: root.dark; checked <=> root.c; } }
+    }
+}
+
+component RadioPanel inherits Rectangle {
+    in property <bool> dark;
+    in property <string> title;
+    horizontal-stretch: 1; max-width: 10000px;
+    background: root.dark ? #1E1E1F : #F5F5F7;
+    border-radius: 10px;
+
+    VerticalLayout {
+        padding: 22px;
+        spacing: 11px;
+        alignment: start;
+        Text {
+            text: root.title;
+            font-family: "Inter";
+            font-size: 13px;
+            font-weight: 600;
+            color: root.dark ? #FFFFFFD9 : #000000D9;
+        }
+        MalvaRadio { text: "Unselected"; dark: root.dark; }
+        MalvaRadio { text: "Selected"; selected: true; dark: root.dark; }
+        MalvaRadio { text: "Pressed"; force-pressed: true; dark: root.dark; }
+        MalvaRadio { text: "Pressed, selected"; selected: true; force-pressed: true; dark: root.dark; }
+        MalvaRadio { text: "Keyboard focus"; selected: true; force-focus: true; dark: root.dark; }
+        MalvaRadio { text: "Disabled"; enabled: false; dark: root.dark; }
+        MalvaRadio { text: "Disabled, selected"; enabled: false; selected: true; dark: root.dark; }
+        MalvaRadio { text: "Window inactive, selected"; window-active: false; selected: true; dark: root.dark; }
+        MalvaRadio { text: "Small"; control-size: MalvaControlSize.small; selected: true; dark: root.dark; }
+        MalvaRadio { text: "Mini"; control-size: MalvaControlSize.mini; selected: true; dark: root.dark; }
+        MalvaRadioGroup {
+            model: ["Automatic", "Light", "Dark"];
+            current-index: 1;
+            dark: root.dark;
+        }
+    }
+}
+
+export component Demo inherits Window {
+    title: "Malva controls — checkbox & radio button";
+    width: 1104px;
+    height: 600px;
+    preferred-width: 1104px;
+    preferred-height: 600px;
+    background: #29292B;
+
+    HorizontalLayout {
+        padding: 16px;
+        spacing: 16px;
+        CheckboxPanel { title: "Checkbox · Light"; dark: false; }
+        CheckboxPanel { title: "Checkbox · Dark"; dark: true; }
+        RadioPanel { title: "Radio · Light"; dark: false; }
+        RadioPanel { title: "Radio · Dark"; dark: true; }
+    }
+}

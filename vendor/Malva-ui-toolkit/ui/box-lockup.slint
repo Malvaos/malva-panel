@@ -1,0 +1,53 @@
+// box-lockup.slint — Malva GroupBox (a titled-less key / value sheet) and the avatar-headline-footnote Lockup.
+// GroupBox is data-driven: give it `rows` of { k, v } and it grows with them; keys and values are elided to fit.
+// Lockup toggles `active` when clicked or activated from the keyboard (Tab, then Space / Return).
+import { Theme } from "global.slint";
+import { Pressable } from "pressable.slint";
+
+export struct GroupBoxRow { k: string, v: string }
+
+export component GroupBox inherits Rectangle {
+    in property <[GroupBoxRow]> rows: [
+        { k: "Core", v: "Malva 64" },
+        { k: "Memory", v: "24 GB" },
+        { k: "OS", v: "Malva OS" },
+        { k: "Disk", v: "1 TB NVMe" },
+        { k: "Display", v: "HiDPI 2x" }
+    ];
+    width: 164px; height: 14px + max(1, root.rows.length) * 23px + 11px; border-radius: Theme.radius-xl;
+    background: Theme.surface; border-width: 1px; border-color: Theme.line;
+    accessible-role: list;
+
+    for row[i] in root.rows: Rectangle {
+        x: 12px; y: 14px + i * 23px; width: parent.width - 24px; height: 18px;
+        accessible-role: list-item; accessible-label: "\{row.k}: \{row.v}";
+        Text { x: 0px; width: 50px; text: row.k; font-size: Theme.font-micro; color: Theme.mute; horizontal-alignment: right; vertical-alignment: center; overflow: elide; }
+        Rectangle {
+            x: 58px; y: 2px; width: max(0px, parent.width - 62px); height: 14px; border-radius: 3.5px; background: Theme.surface-hi;
+            Text { x: 6px; width: max(0px, parent.width - 10px); text: row.v; font-size: 9px; font-weight: Theme.weight-semibold; color: Theme.ink; vertical-alignment: center; overflow: elide; }
+        }
+    }
+}
+
+export component Lockup inherits Rectangle {
+    in property <string> headline: "Malva UI";
+    in property <string> footnote: "Design System";
+    in-out property <bool> active: false;
+    in property <bool> enabled: true;
+    callback clicked();
+    width: 128px; height: 140px; border-radius: Theme.radius-xl;
+    background: root.active ? Theme.surface-hi : Theme.surface;
+    border-width: 1px; border-color: root.active ? Theme.accent : Theme.line;
+    opacity: root.enabled ? 1 : 0.5;
+
+    Rectangle {
+        x: (parent.width - 64px) / 2; y: 12px; width: 64px; height: 64px; border-radius: 32px;
+        background: Theme.white; clip: true;
+        Rectangle { x: 21px; y: 13px; width: 22px; height: 22px; border-radius: 11px; background: Theme.surface; }
+        Rectangle { x: 10px; y: 40px; width: 44px; height: 36px; border-radius: 22px; background: Theme.surface; }
+    }
+    Text { x: 4px; y: 86px; width: parent.width - 8px; text: root.headline; font-size: Theme.font-caption; font-weight: Theme.weight-semibold; color: Theme.ink; horizontal-alignment: center; overflow: elide; }
+    Text { x: 4px; y: 106px; width: parent.width - 8px; text: root.footnote; font-size: Theme.font-micro; color: Theme.mute; horizontal-alignment: center; overflow: elide; }
+    Pressable { enabled: root.enabled; ring-corner: Theme.radius-xl; accessible-label: root.headline; accessible-description: root.footnote; accessible-checkable: true; accessible-checked: root.active;
+        clicked => { root.active = !root.active; root.clicked(); } }
+}

@@ -1,0 +1,40 @@
+// control-center.slint — round connectivity toggles (Airplane Mode switches the radios off) plus two pill sliders.
+// Every toggle is a keyboard switch (Tab, then Space / Return); the sliders answer ← → ↑ ↓.
+import { Theme } from "global.slint";
+import { Icon, Icons } from "icons.slint";
+import { VerticalSlider } from "slider.slint";
+import { Pressable } from "pressable.slint";
+
+export component RoundToggle inherits Rectangle {
+    in property <string> d;
+    in property <bool> solid: false;
+    in property <string> label;
+    in property <bool> enabled: true;
+    in-out property <bool> on: false;
+    callback toggled();
+    width: 56px; height: 56px; border-radius: Theme.radius-card; background: on ? Theme.accent : Theme.surface-hi; animate background { duration: Theme.duration-base; }
+    opacity: root.enabled ? 1 : 0.5;
+    transform-scale: hit.pressed ? 0.93 : 1; animate transform-scale { duration: Theme.duration-fast; easing: ease-out; }
+    Icon { x: 14px; y: 14px; size: 28px; d: d; solid: solid; tint: Theme.white; }
+    hit := Pressable { enabled: root.enabled; ring-corner: Theme.radius-card; accessible-role: switch; accessible-checkable: true; accessible-checked: root.on; accessible-label: root.label;
+        clicked => { on = !on; toggled(); } }
+}
+
+
+export component ControlCenter inherits Rectangle {
+    in-out property <bool> airplane: false;
+    in-out property <bool> wifi: true;
+    in-out property <bool> bluetooth: true;
+    in-out property <bool> cellular: false;
+    in-out property <float> brightness: 0.7;
+    in-out property <float> volume: 0.4;
+    width: 308px; height: 152px;
+    Rectangle { x: 0px; y: 0px; width: 156px; height: 152px; border-radius: Theme.radius-card; background: Theme.surface;
+        RoundToggle { x: 12px; y: 12px; on <=> root.airplane; solid: true; d: Icons.airplane; label: "Airplane Mode"; toggled => { if (airplane) { wifi = false; bluetooth = false; cellular = false; } } }
+        RoundToggle { x: 88px; y: 12px; on <=> root.wifi; d: Icons.wifi; label: "Wi-Fi"; }
+        RoundToggle { x: 12px; y: 84px; on <=> root.bluetooth; d: Icons.bluetooth; label: "Bluetooth"; }
+        RoundToggle { x: 88px; y: 84px; on <=> root.cellular; d: Icons.cellular; label: "Cellular"; }
+    }
+    VerticalSlider { x: 168px; y: 0px; value <=> root.brightness; d: Icons.sun; label: "Brightness"; }
+    VerticalSlider { x: 244px; y: 0px; value <=> root.volume; d: Icons.speaker; label: "Volume"; }
+}

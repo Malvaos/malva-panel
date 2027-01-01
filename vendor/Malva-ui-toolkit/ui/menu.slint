@@ -1,0 +1,49 @@
+// menu.slint — the Entry model, the MenuList surface (items, separators, submenu arrows, shortcuts) and MenuNav,
+// the keyboard-navigation helpers shared by every menu.
+import { Theme } from "global.slint";
+import { Icon, Icons } from "icons.slint";
+
+export struct Entry { text: string, keys: string, kind: int }   // kind: 0 item, 1 separator, 2 submenu, 3 destructive, 4 disabled
+
+export global MenuNav {
+    // An entry the keyboard must jump over: a separator (1) or a disabled item (4).
+    pure public function skippable(es: [Entry], n: int) -> bool { return n >= 0 && n < es.length && (es[n].kind == 1 || es[n].kind == 4); }
+    // The next choosable index from `from` in direction `dir` (±1); `from` itself when there is none. Jumps over up to four
+    // separators / disabled items in a row and never lands on one.
+    pure public function step(es: [Entry], from: int, dir: int) -> int {
+        let a = from + dir;
+        let b = skippable(es, a) ? a + dir : a;
+        let c = skippable(es, b) ? b + dir : b;
+        let d = skippable(es, c) ? c + dir : c;
+        let f = skippable(es, d) ? d + dir : d;
+        return (f < 0 || f >= es.length || skippable(es, f)) ? from : f;
+    }
+    // The y of row `i` inside a MenuList (6 px padding, 24 px items, 9 px separators), for the first 16 rows.
+    pure public function top(es: [Entry], i: int) -> length {
+        return 6px + i * 24px - 15px * ((i > 0 && es[0].kind == 1 ? 1 : 0) + (i > 1 && es[1].kind == 1 ? 1 : 0) + (i > 2 && es[2].kind == 1 ? 1 : 0) + (i > 3 && es[3].kind == 1 ? 1 : 0) + (i > 4 && es[4].kind == 1 ? 1 : 0) + (i > 5 && es[5].kind == 1 ? 1 : 0) + (i > 6 && es[6].kind == 1 ? 1 : 0) + (i > 7 && es[7].kind == 1 ? 1 : 0) + (i > 8 && es[8].kind == 1 ? 1 : 0) + (i > 9 && es[9].kind == 1 ? 1 : 0) + (i > 10 && es[10].kind == 1 ? 1 : 0) + (i > 11 && es[11].kind == 1 ? 1 : 0) + (i > 12 && es[12].kind == 1 ? 1 : 0) + (i > 13 && es[13].kind == 1 ? 1 : 0) + (i > 14 && es[14].kind == 1 ? 1 : 0) + (i > 15 && es[15].kind == 1 ? 1 : 0));
+    }
+}
+
+export component MenuList inherits Rectangle {
+    in property <[Entry]> entries;
+    in property <int> check: -1;
+    in-out property <int> hot: -1;
+    callback pick(int);
+    width: 172px; height: lay.preferred-height; border-radius: Theme.radius-xl; background: Theme.surface;
+    drop-shadow-blur: 24px; drop-shadow-color: Theme.shadow-strong; drop-shadow-offset-y: 8px;
+    lay := VerticalLayout { padding: 6px;
+        for e[i] in entries: Rectangle { height: e.kind == 1 ? 9px : 24px;
+            Rectangle { visible: e.kind == 1; x: 6px; y: 4px; width: parent.width - 12px; height: 1px; background: Theme.surface-top; }
+            Rectangle { visible: e.kind != 1; border-radius: Theme.radius-sm; background: hot == i && e.kind != 4 ? Theme.accent : Theme.clear;
+                accessible-role: button; accessible-label: e.text; accessible-enabled: e.kind != 4;
+                accessible-action-default => { if (e.kind != 4) { pick(i); } }
+                Icon { visible: check == i; x: 5px; y: 3px; size: 18px; d: Icons.check; tint: hot == i ? Theme.white : Theme.ink; }
+                // the label is elided before it can run into the shortcut or the submenu arrow
+                Text { x: check >= 0 ? 26px : 12px; width: max(0px, parent.width - self.x - (e.kind == 2 ? 30px : (e.keys != "" ? keys.preferred-width + 24px : 12px))); text: e.text; font-size: Theme.font-body; vertical-alignment: center; overflow: elide;
+                    color: e.kind == 4 ? Theme.faint : (hot == i ? Theme.white : (e.kind == 3 ? Theme.danger : Theme.ink)); }
+                keys := Text { x: parent.width - 92px; width: 80px; text: e.keys; font-size: Theme.font-footnote; horizontal-alignment: right; vertical-alignment: center;
+                    color: e.kind == 4 ? Theme.surface-top : (hot == i ? Theme.on-accent-soft : Theme.mute); }
+                Icon { visible: e.kind == 2; x: parent.width - 22px; y: 5px; size: 14px; d: Icons.chevron-right; tint: hot == i ? Theme.white : Theme.mute; }
+                TouchArea { changed has-hover => { if (self.has-hover) { hot = i; } } clicked => { if (e.kind != 4) { pick(i); } } }
+            } } }
+}

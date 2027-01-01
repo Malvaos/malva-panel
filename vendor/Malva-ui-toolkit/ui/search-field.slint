@@ -1,0 +1,36 @@
+// search-field.slint — capsule search field with a magnifier, placeholder and clear button. The text area and the clear button
+// follow the field's width. `submitted` fires on Return, `edited` on every change; a click anywhere on the field focuses it.
+import { Theme } from "global.slint";
+import { Icon, Icons } from "icons.slint";
+import { Pressable } from "pressable.slint";
+
+export component SearchField inherits Rectangle {
+    in-out property <string> text;
+    in property <string> placeholder: "Search";
+    in property <bool> enabled: true;
+    // The size of the typed text and the placeholder (a launcher's big field sets it larger).
+    in property <length> font-size: Theme.font-headline;
+    callback submitted(string);
+    callback edited(string);
+    // Offered every key press before the field handles it: return `accept` to take the key (an app that steers a list with the
+    // arrows or closes itself on Escape does it here); `reject` leaves the key to the field.
+    callback intercept-key(KeyEvent) -> EventResult;
+    out property <bool> has-focus: inp.has-focus;
+    public function focus-field() { inp.focus(); }
+    public function select-all() { inp.select-all(); }
+    width: 296px; height: 52px; border-radius: self.height / 2; background: Theme.surface;
+    border-width: 1.5px; border-color: inp.has-focus ? Theme.accent : (Theme.dark ? Theme.surface : Theme.field-border); animate border-color { duration: Theme.duration-fast; }
+    opacity: root.enabled ? 1 : 0.5;
+    TouchArea { enabled: root.enabled; mouse-cursor: MouseCursor.text; clicked => { inp.focus(); } }
+    Icon { x: 16px; y: (parent.height - self.height) / 2; d: Icons.search; tint: Theme.mute; }
+    inp := TextInput { x: 52px; width: max(0px, parent.width - 52px - 54px); height: parent.height; text <=> root.text; font-size: root.font-size; color: Theme.ink; vertical-alignment: center;
+        enabled: root.enabled; accessible-placeholder-text: root.placeholder;
+        accepted => { root.submitted(root.text); }
+        edited => { root.edited(root.text); }
+        // Escape empties a filled field (and is left to the window when it is already empty)
+        key-pressed(e) => { if (root.intercept-key(e) == EventResult.accept) { return accept; } if (e.text == Key.Escape && root.text != "") { root.text = ""; root.edited(""); return accept; } return reject; } }
+    Text { x: 52px; height: parent.height; text: placeholder; font-size: root.font-size; color: Theme.subtle; vertical-alignment: center; visible: root.text == ""; }
+    Rectangle { x: parent.width - 38px; y: (parent.height - self.height) / 2; width: 24px; height: 24px; border-radius: Theme.radius-xl; background: clear-hit.hovered ? Theme.faint : Theme.track; visible: root.text != "" && root.enabled;
+        Icon { x: 5px; y: 5px; size: 14px; d: Icons.close; tint: Theme.ink; }
+        clear-hit := Pressable { keyboard: false; ring-corner: Theme.radius-xl; accessible-label: "Clear search"; clicked => { root.text = ""; inp.focus(); root.edited(""); } } }
+}

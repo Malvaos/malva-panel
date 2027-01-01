@@ -1,0 +1,19 @@
+import { Theme, Label, Caption, ToolButton, Glyph } from "@malva/malva.slint";
+// The player that is running (any MPRIS player): title, artist, previous / play-pause / next.
+export component MediaCard inherits Rectangle {
+    in property <string> title: "Dusk Garden";
+    in property <string> artist: "Malva Ensemble";
+    in property <bool> playing: true;
+    callback action(string);
+    height: 76px; border-radius: Theme.radius-3xl; background: Theme.surface;
+    HorizontalLayout { padding: 12px; spacing: 12px;
+        Rectangle { width: 52px; height: 52px; border-radius: 14px; background: Theme.accent; Glyph { x: 14px; y: 14px; name: "music"; size: 24px; tint: Theme.white; } }
+        VerticalLayout { alignment: center; horizontal-stretch: 1;
+            Label { text: root.title; font-weight: Theme.weight-semibold; height: 20px; overflow: elide; }
+            Caption { text: root.artist; height: 18px; overflow: elide; }
+        }
+        VerticalLayout { alignment: center; ToolButton { icon: "previous"; label: "Previous"; clicked => { root.action("previous"); } } }
+        VerticalLayout { alignment: center; ToolButton { icon: root.playing ? "pause" : "play"; label: root.playing ? "Pause" : "Play"; checked: true; clicked => { root.action("play-pause"); } } }
+        VerticalLayout { alignment: center; ToolButton { icon: "next"; label: "Next"; clicked => { root.action("next"); } } }
+    }
+}

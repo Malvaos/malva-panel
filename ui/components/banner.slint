@@ -1,0 +1,13 @@
+import { PopCard } from "pop-card.slint";
+import { NotificationItem } from "notification-item.slint";
+// A notification as it arrives: one card under the bar that goes away by itself (or when it is clicked).
+export component Banner inherits PopCard {
+    in property <string> glyph: "mail";
+    in property <string> heading: "Lina";
+    in property <string> body: "Are we still on for the demo at 3?";
+    in property <string> time: "now";
+    callback clicked();
+    callback dismissed();
+    pw: 400px;
+    NotificationItem { glyph: root.glyph; title: root.heading; body: root.body; time: root.time; clicked => { root.clicked(); } dismiss => { root.dismissed(); } }
+}

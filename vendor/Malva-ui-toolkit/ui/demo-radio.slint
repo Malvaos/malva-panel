@@ -1,0 +1,56 @@
+// A specimen window for malva-radio.slint: every state in light and dark, the three sizes, and a working group.
+//     slint-viewer ui/demo.slint        (or `slint::slint!` / `slint_build::compile` in a Rust project)
+import { MalvaRadio, MalvaRadioGroup } from "malva-radio.slint";
+import { MalvaControlSize } from "malva-style.slint";
+
+component Panel inherits Rectangle {
+    in property <bool> dark;
+    in property <string> title;
+    horizontal-stretch: 1; max-width: 10000px;
+    background: root.dark ? #1E1E1F : #F5F5F7;
+    border-radius: 10px;
+
+    VerticalLayout {
+        padding: 22px;
+        spacing: 11px;
+        alignment: start;
+        Text {
+            text: root.title;
+            font-family: "Inter";
+            font-size: 13px;
+            font-weight: 600;
+            color: root.dark ? #FFFFFFD9 : #000000D9;
+        }
+        MalvaRadio { text: "Unselected"; dark: root.dark; }
+        MalvaRadio { text: "Selected"; selected: true; dark: root.dark; }
+        MalvaRadio { text: "Pressed"; force-pressed: true; dark: root.dark; }
+        MalvaRadio { text: "Pressed, selected"; selected: true; force-pressed: true; dark: root.dark; }
+        MalvaRadio { text: "Keyboard focus"; selected: true; force-focus: true; dark: root.dark; }
+        MalvaRadio { text: "Disabled"; enabled: false; dark: root.dark; }
+        MalvaRadio { text: "Disabled, selected"; enabled: false; selected: true; dark: root.dark; }
+        MalvaRadio { text: "Window inactive, selected"; window-active: false; selected: true; dark: root.dark; }
+        MalvaRadio { text: "Small"; control-size: MalvaControlSize.small; selected: true; dark: root.dark; }
+        MalvaRadio { text: "Mini"; control-size: MalvaControlSize.mini; selected: true; dark: root.dark; }
+        MalvaRadioGroup {
+            model: ["Automatic", "Light", "Dark"];
+            current-index: 1;
+            dark: root.dark;
+        }
+    }
+}
+
+export component Demo inherits Window {
+    title: "Malva radio button";
+    width: 560px;
+    height: 560px;
+    preferred-width: 560px;
+    preferred-height: 560px;
+    background: #29292B;
+
+    HorizontalLayout {
+        padding: 16px;
+        spacing: 16px;
+        Panel { title: "Light"; dark: false; }
+        Panel { title: "Dark"; dark: true; }
+    }
+}

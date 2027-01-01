@@ -1,0 +1,17 @@
+import { Theme, SearchField, ListGroup, ListItem, Label } from "@malva/malva.slint";
+import { PopCard } from "pop-card.slint";
+import { PopoverHeader } from "popover-header.slint";
+// What was copied lately, newest first; a click copies it again.
+export component ClipboardPopover inherits PopCard {
+    in property <[ListItem]> items;
+    in-out property <string> query;
+    in property <bool> filtered;
+    callback clear();
+    callback picked(int);
+    callback search(string);
+    pw: 420px;
+    PopoverHeader { title: "Clipboard"; action: root.items.length > 0 || root.filtered ? "Clear" : ""; action-clicked => { root.clear(); } }
+    SearchField { width: root.pw - 24px; height: 44px; placeholder: "Search clipboard"; font-size: Theme.font-callout; text <=> root.query; edited(t) => { root.search(t); } }
+    if root.items.length > 0 : ListGroup { width: root.pw - 24px; items: root.items; row-height: 52px; activated(i) => { root.picked(i); } }
+    if root.items.length == 0 : Label { width: root.pw - 24px; height: 72px; text: root.filtered ? "Nothing matches" : "Nothing copied yet"; color: Theme.mute; horizontal-alignment: center; vertical-alignment: center; }
+}

@@ -1,0 +1,32 @@
+import { AccessibilityButton } from "accessibility-button.slint";
+import { PermissionIndicator } from "permission-indicator.slint";
+import { ClipboardButton } from "clipboard-button.slint";
+import { LanguageSwitch } from "language-switch.slint";
+import { WifiStatus } from "wifi-status.slint";
+import { BatteryStatus } from "battery-status.slint";
+import { ControlCenterButton } from "control-center-button.slint";
+import { BarButton } from "bar-button.slint";
+// The status items, right to left: control centre, Wi-Fi, battery, input language, clipboard, privacy, accessibility.
+// Items that have nothing to show (no battery, one keyboard layout) are left out.
+export component RightCluster inherits HorizontalLayout {
+    in property <string> open;
+    in property <string> lang: "EN";
+    in property <bool> show-lang: true;
+    in property <int> permission-count;
+    in property <bool> dnd;
+    in property <bool> has-battery: true;
+    in property <string> battery-text: "86%";
+    in property <string> battery-glyph: "battery";
+    in property <string> wifi-glyph: "wifi";
+    in property <string> wifi-label: "Wi-Fi";
+    callback toggle(string);
+    spacing: 0px; alignment: end;
+    VerticalLayout { alignment: center; if root.dnd : BarButton { glyph: "moon"; label: "Do Not Disturb is on"; clicked => { root.toggle("notif"); } } }
+    VerticalLayout { alignment: center; AccessibilityButton { active: root.open == "a11y"; clicked => { root.toggle("a11y"); } } }
+    VerticalLayout { alignment: center; PermissionIndicator { count: root.permission-count; active: root.open == "perm"; clicked => { root.toggle("perm"); } } }
+    VerticalLayout { alignment: center; ClipboardButton { active: root.open == "clip"; clicked => { root.toggle("clip"); } } }
+    VerticalLayout { alignment: center; if root.show-lang : LanguageSwitch { text: root.lang; active: root.open == "lang"; clicked => { root.toggle("lang"); } } }
+    VerticalLayout { alignment: center; if root.has-battery : BatteryStatus { glyph: root.battery-glyph; text: root.battery-text; clicked => { root.toggle("cc"); } } }
+    VerticalLayout { alignment: center; WifiStatus { glyph: root.wifi-glyph; label: root.wifi-label; clicked => { root.toggle("cc"); } } }
+    VerticalLayout { alignment: center; ControlCenterButton { active: root.open == "cc"; clicked => { root.toggle("cc"); } } }
+}

@@ -1,0 +1,16 @@
+// gauge.slint — 270° ring gauge with a large metric and a caption. The value is clamped to 0…1.
+import { Theme } from "global.slint";
+import { Arc } from "shapes.slint";
+
+export component Gauge inherits Rectangle {
+    in-out property <float> value: 0.67;
+    in property <string> caption: "SCORE";
+    property <float> v: max(0, min(1, value));
+    width: 150px; height: 150px;
+    accessible-role: progress-indicator; accessible-label: root.caption;
+    accessible-value: round(root.v * 100); accessible-value-minimum: 0; accessible-value-maximum: 100;
+    Arc { width: 150px; height: 150px; radius: 60px; thickness: 14px; start: 225deg; span: 270deg; paint: Theme.surface-hi; }
+    Arc { width: 150px; height: 150px; radius: 60px; thickness: 14px; start: 225deg; span: 270deg * v; paint: Theme.accent; }
+    Text { x: 0px; y: 46px; width: 150px; text: round(v * 100); font-size: Theme.font-metric; font-weight: Theme.weight-light; color: Theme.ink; horizontal-alignment: center; }
+    Text { x: 0px; y: 98px; width: 150px; text: caption; font-size: Theme.font-micro; letter-spacing: 2px; color: Theme.mute; horizontal-alignment: center; }
+}

@@ -1,0 +1,15 @@
+import { Theme, Label, Caption, Overline } from "@malva/malva.slint";
+// Today's date and what comes next in the calendar.
+export component WidgetCalendar inherits Rectangle {
+    in property <string> weekday: "MONDAY";
+    in property <string> day: "30";
+    in property <string> title: "Design review";
+    in property <string> detail: "9:30 - 10:30";
+    height: 120px; border-radius: Theme.radius-3xl; background: Theme.surface;
+    VerticalLayout { padding: 14px; spacing: 1px;
+        Overline { text: root.weekday; color: Theme.accent-text; }
+        Text { text: root.day; font-size: 36px; font-weight: Theme.weight-semibold; color: Theme.ink; }
+        Label { text: root.title; font-weight: Theme.weight-semibold; overflow: elide; }
+        Caption { text: root.detail; overflow: elide; }
+    }
+}

@@ -1,0 +1,6 @@
+// The plain data the panel's views are given. The Rust side fills these; nothing here knows where they come from.
+export struct RunningApp { name: string, windows: int }
+// `id` is what the Rust side knows the notification by; `gone` collapses a row while it is dismissed.
+export struct Notice { id: int, app: string, glyph: string, title: string, body: string, time: string, gone: bool }
+export struct Language { code: string, name: string }
+export struct Permission { glyph: string, label: string, app: string }

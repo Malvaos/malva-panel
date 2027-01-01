@@ -1,0 +1,93 @@
+// lists.slint — inset grouped lists: icon, title, detail, chevron / check accessory, and swipe-to-delete rows.
+// A row can be swiped left (or dragged with the mouse) to reveal Delete. From the keyboard: Tab to a row, Space / Return
+// activates it, Delete / Backspace removes it, Esc closes an open swipe. Long titles are elided before the detail text.
+import { Theme } from "global.slint";
+import { Icon, Icons } from "icons.slint";
+
+export struct ListItem { title: string, detail: string, icon: string, accessory: int }   // accessory: 0 none, 1 chevron, 2 check
+
+export component ListRow inherits Rectangle {
+    in property <ListItem> item;
+    in property <bool> last: false;
+    in property <bool> checked: false;
+    in property <length> row-height: 44px;
+    callback clicked();
+    callback deleted();
+    property <bool> gone: false;
+    property <bool> open: false;
+    property <length> reveal: 84px;
+    property <length> offset: 0px;
+    property <length> x0: 0px;
+    property <length> base: 0px;
+    property <length> pad: item.icon != "" ? 50px : 16px;
+    property <bool> kbd: false;
+    function remove() { gone = true; open = false; offset = 0px; root.deleted(); }
+    // a recycled row (the model changed under it) starts from a clean state
+    changed item => { gone = false; open = false; offset = 0px; }
+    height: gone ? 0px : row-height; clip: true;
+    animate height { duration: Theme.duration-slow; easing: Theme.ease-spring; }
+    accessible-role: list-item; accessible-label: item.title; accessible-description: item.detail;
+    accessible-checkable: item.accessory == 2; accessible-checked: root.checked;
+    accessible-action-default => { root.clicked(); }
+    Rectangle { x: parent.width - reveal; y: 0px; width: reveal; height: row-height; background: Theme.danger;
+        Text { text: "Delete"; font-size: Theme.font-subhead; font-weight: Theme.weight-semibold; color: Theme.white; horizontal-alignment: center; vertical-alignment: center; }
+        TouchArea { mouse-cursor: MouseCursor.pointer; accessible-role: button; accessible-label: "Delete \{item.title}"; accessible-action-default => { root.remove(); } clicked => { root.remove(); } } }
+    Rectangle { x: offset; y: 0px; width: parent.width; height: row-height; background: ta.pressed ? Theme.surface-hi : Theme.surface;
+        animate x { duration: ta.pressed ? 0ms : Theme.duration-base; easing: Theme.ease-decel; }
+        Icon { x: 14px; y: (row-height - 24px) / 2; d: item.icon; tint: Theme.accent; visible: item.icon != ""; }
+        Text { x: pad; width: max(0px, parent.width - pad - (item.detail != "" ? min(det.preferred-width, 112px) + 46px : 44px)); height: row-height; text: item.title; font-size: Theme.font-subhead; color: Theme.ink; vertical-alignment: center; overflow: elide; }
+        det := Text { x: parent.width - 150px; width: 112px; height: row-height; text: item.detail; font-size: Theme.font-subhead; color: Theme.mute; horizontal-alignment: right; vertical-alignment: center; overflow: elide; }
+        Icon { x: parent.width - 30px; y: (row-height - 16px) / 2; size: 16px; d: Icons.chevron-right; tint: Theme.faint; visible: item.accessory == 1; }
+        Icon { x: parent.width - 36px; y: (row-height - 24px) / 2; d: Icons.check; tint: Theme.accent; visible: item.accessory == 2 && checked; }
+        Rectangle { x: pad; y: row-height - 0.5px; width: parent.width - pad; height: 0.5px; background: Theme.surface-top; visible: !last; }
+    }
+    // keyboard focus ring (inset, drawn inside the row)
+    Rectangle { x: offset; width: parent.width; height: row-height; border-width: 2px; border-color: Theme.accent.with-alpha(0.65); background: transparent;
+        opacity: root.kbd ? 1 : 0; animate opacity { duration: 90ms; easing: ease-out; } }
+    fs := FocusScope {
+        focus-on-click: false;
+        focus-gained(reason) => { root.kbd = reason == FocusReason.tab-navigation; }
+        focus-lost => { root.kbd = false; }
+        key-pressed(e) => {
+            if (e.text == " " || e.text == Key.Return) { if (open) { open = false; offset = 0px; } else { root.clicked(); } return accept; }
+            if (e.text == Key.Delete || e.text == Key.Backspace) { root.remove(); return accept; }
+            if (e.text == Key.Escape && open) { open = false; offset = 0px; return accept; }
+            return reject;
+        }
+    }
+    ta := TouchArea { x: 0px; y: 0px; width: parent.width + offset; height: row-height; mouse-cursor: MouseCursor.pointer;
+        pointer-event(e) => {
+            if (e.kind == PointerEventKind.down) { x0 = self.mouse-x; base = open ? -reveal : 0px; }
+            if (e.kind == PointerEventKind.up) {
+                let dx = self.mouse-x - x0;
+                if (Math.abs(dx / 1px) < 6) { if (open) { open = false; offset = 0px; } else { root.clicked(); } }
+                else { open = offset < -reveal / 2; offset = open ? -reveal : 0px; }
+            }
+            // an interrupted drag (focus loss, grab taken over) settles the row instead of leaving it half-open
+            if (e.kind == PointerEventKind.cancel) { open = offset < -reveal / 2; offset = open ? -reveal : 0px; }
+        }
+        moved => { if (self.pressed) { offset = max(-reveal - 10px, min(0px, base + self.mouse-x - x0)); } }
+    }
+}
+
+export component ListGroup inherits Rectangle {
+    in property <[ListItem]> items;
+    in property <string> header;
+    in property <string> footer;
+    in property <length> row-height: 44px;
+    in property <bool> selectable: false;
+    in-out property <int> selected: -1;
+    callback activated(int);
+    callback deleted(int);
+    property <length> head: header != "" ? 22px : 0px;
+    width: 304px; height: head + panel.height + (footer != "" ? 24px : 0px);
+    accessible-role: list; accessible-label: root.header;
+    Text { x: 16px; y: 0px; height: 18px; text: header; font-size: Theme.font-caption; font-weight: Theme.weight-semibold; letter-spacing: 0.8px; color: Theme.mute; vertical-alignment: center; }
+    panel := Rectangle { x: 0px; y: head; width: parent.width; height: rows.preferred-height; border-radius: Theme.radius-2xl; background: Theme.surface; clip: true;
+        rows := VerticalLayout {
+            for it[i] in items: ListRow { item: it; last: i == items.length - 1; row-height: root.row-height; checked: root.selectable && root.selected == i;
+                clicked => { if (root.selectable) { root.selected = i; } root.activated(i); }
+                deleted => { root.deleted(i); } }
+        } }
+    Text { x: 16px; y: head + panel.height + 6px; text: footer; font-size: Theme.font-footnote; color: Theme.mute; }
+}

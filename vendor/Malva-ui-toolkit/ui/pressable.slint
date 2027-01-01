@@ -1,0 +1,80 @@
+// pressable.slint — the shared interaction layer of every clickable Malva control.
+//
+// Put a `Pressable` as the LAST child of a control (it fills its parent and sits on top). It provides pointer and keyboard
+// activation (Space / Return), hover / pressed / keyboard-focus state, a disabled state, the focus ring and the accessibility
+// role. The control reads `pressed`, `hovered` and `focus-visible` to draw itself and reacts to `clicked`.
+//
+//     Rectangle {
+//         background: hit.pressed ? Theme.faint : Theme.surface;
+//         hit := Pressable { ring-corner: 12px; accessible-label: "Add"; clicked => { root.add(); } }
+//     }
+import { Theme } from "global.slint";
+import { FocusRing } from "focus-ring.slint";
+
+export component Pressable inherits Rectangle {
+    in property <bool> enabled: true;
+    // false: pointer only, no Tab stop (e.g. a small button inside a text field).
+    in property <bool> keyboard: true;
+    // Corner radius of the focus ring (match the control's border-radius).
+    in property <length> ring-corner: Theme.radius-md;
+    in property <MouseCursor> cursor: MouseCursor.pointer;
+    // For specimen sheets and design previews: draw a state without a pointer or a key.
+    in property <bool> force-hover: false;
+    in property <bool> force-pressed: false;
+    in property <bool> force-focus: false;
+    callback clicked();
+    callback pointer-event(PointerEvent);
+    out property <bool> pressed: (ta.pressed || root.force-pressed) && root.enabled;
+    out property <bool> hovered: (ta.has-hover || root.force-hover) && root.enabled;
+    out property <bool> focus-visible: (root.kbd || root.force-focus) && root.enabled;
+    out property <length> mouse-x: ta.mouse-x;
+    out property <length> mouse-y: ta.mouse-y;
+    property <bool> kbd: false;
+
+    public function press() {
+        if (root.enabled) {
+            root.clicked();
+        }
+    }
+    public function focus-control() {
+        fs.focus();
+    }
+
+    accessible-role: button;
+    accessible-enabled: root.enabled;
+    accessible-action-default => {
+        root.press();
+    }
+
+    FocusRing {
+        shown: root.focus-visible;
+        corner: root.ring-corner;
+    }
+    fs := FocusScope {
+        enabled: root.enabled && root.keyboard;
+        focus-on-click: false;
+        focus-gained(reason) => {
+            root.kbd = reason == FocusReason.tab-navigation;
+        }
+        focus-lost => {
+            root.kbd = false;
+        }
+        key-pressed(e) => {
+            if e.text == " " || e.text == Key.Return {
+                root.press();
+                return accept;
+            }
+            return reject;
+        }
+    }
+    ta := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? root.cursor : MouseCursor.default;
+        pointer-event(e) => {
+            root.pointer-event(e);
+        }
+        clicked => {
+            root.press();
+        }
+    }
+}

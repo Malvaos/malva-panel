@@ -1,0 +1,17 @@
+import { Theme, Label, Caption, ClearButton, Glyph } from "@malva/malva.slint";
+// One notification: the app's glyph, the title and body, when it came, and a button that dismisses it.
+export component NotificationItem inherits Rectangle {
+    in property <string> glyph; in property <string> title; in property <string> body; in property <string> time;
+    in property <bool> gone;
+    callback dismiss();
+    callback clicked();
+    height: root.gone ? 0px : 68px; visible: !root.gone; clip: true;
+    border-radius: Theme.radius-3xl; background: Theme.surface;
+    animate height { duration: Theme.duration-slow; easing: Theme.ease-spring; }
+    TouchArea { clicked => { root.clicked(); } }
+    Rectangle { x: 14px; y: 14px; width: 40px; height: 40px; border-radius: 12px; background: Theme.accent-tint; Glyph { x: 10px; y: 10px; name: root.glyph; size: 20px; tint: Theme.accent-text; } }
+    Label { x: 66px; y: 12px; width: parent.width - 66px - 100px; height: 22px; text: root.title; font-weight: Theme.weight-semibold; overflow: elide; }
+    Caption { x: 66px; y: 34px; width: parent.width - 66px - 20px; height: 20px; text: root.body; overflow: elide; }
+    Caption { x: parent.width - 112px; y: 12px; width: 64px; height: 22px; text: root.time; horizontal-alignment: right; vertical-alignment: center; }
+    ClearButton { x: parent.width - 32px; y: 13px; clicked => { root.dismiss(); } }
+}

@@ -1,0 +1,151 @@
+// outline-view.slint — hierarchical OutlineView table: disclosure triangles, indented rows and four metadata columns.
+// The tree is a flat, pre-order list of `OutlineRow`s; `parent` is the index of a row's parent (-1 for top level), `expandable`
+// rows get a disclosure triangle and `expanded` says whether their children are shown. Up to five levels deep. Long lists scroll.
+//   * click the triangle (or double-click a row, or press → / ← / ⏎) to expand and collapse; click a row to select it
+//   * Tab to focus, ↑ ↓ move through the visible rows (skipping collapsed ones), Home / End jump to the first / last row
+import { Theme } from "global.slint";
+import { Icon, Icons } from "icons.slint";
+
+export struct OutlineRow { name: string, date: string, size: string, kind: string, icon: string, parent: int, expandable: bool, expanded: bool }
+
+export global OutlineNav {
+    // How many ancestors a row has (0 = top level). Handles five levels.
+    pure public function depth(rows: [OutlineRow], i: int) -> int {
+        let p1 = i >= 0 && i < rows.length ? rows[i].parent : -1;
+        let p2 = p1 >= 0 && p1 < rows.length ? rows[p1].parent : -1;
+        let p3 = p2 >= 0 && p2 < rows.length ? rows[p2].parent : -1;
+        let p4 = p3 >= 0 && p3 < rows.length ? rows[p3].parent : -1;
+        return p1 < 0 ? 0 : (p2 < 0 ? 1 : (p3 < 0 ? 2 : (p4 < 0 ? 3 : 4)));
+    }
+    // A row is shown when every ancestor is expanded.
+    pure public function shown(rows: [OutlineRow], i: int) -> bool {
+        let p1 = i >= 0 && i < rows.length ? rows[i].parent : -1;
+        let p2 = p1 >= 0 && p1 < rows.length ? rows[p1].parent : -1;
+        let p3 = p2 >= 0 && p2 < rows.length ? rows[p2].parent : -1;
+        let p4 = p3 >= 0 && p3 < rows.length ? rows[p3].parent : -1;
+        return (p1 < 0 || rows[p1].expanded) && (p2 < 0 || rows[p2].expanded) && (p3 < 0 || rows[p3].expanded) && (p4 < 0 || rows[p4].expanded);
+    }
+    // The next shown row from `from` in direction `dir`, or `from` when there is none.
+    pure public function step(rows: [OutlineRow], from: int, dir: int) -> int {
+        let a = from + dir;
+        let b = a >= 0 && a < rows.length && !shown(rows, a) ? a + dir : a;
+        let c = b >= 0 && b < rows.length && !shown(rows, b) ? b + dir : b;
+        let d = c >= 0 && c < rows.length && !shown(rows, c) ? c + dir : c;
+        let f = d >= 0 && d < rows.length && !shown(rows, d) ? d + dir : d;
+        let g = f >= 0 && f < rows.length && !shown(rows, f) ? f + dir : f;
+        let h = g >= 0 && g < rows.length && !shown(rows, g) ? g + dir : g;
+        let k = h >= 0 && h < rows.length && !shown(rows, h) ? h + dir : h;
+        let m = k >= 0 && k < rows.length && !shown(rows, k) ? k + dir : k;
+        return (m < 0 || m >= rows.length || !shown(rows, m)) ? from : m;
+    }
+    pure public function with-expanded(r: OutlineRow, expanded: bool) -> OutlineRow {
+        return { name: r.name, date: r.date, size: r.size, kind: r.kind, icon: r.icon, parent: r.parent, expandable: r.expandable, expanded: expanded };
+    }
+}
+
+export component OutlineView inherits Rectangle {
+    in-out property <[OutlineRow]> rows: [
+        { name: "Folder A", date: "6/6/22", size: "88 MB", kind: "Folder", icon: Icons.folder, parent: -1, expandable: true, expanded: true },
+        { name: "Image A", date: "6/6/22", size: "42 MB", kind: "PNG", icon: Icons.photo, parent: 0, expandable: false, expanded: false },
+        { name: "Image B", date: "6/5/22", size: "21 MB", kind: "PNG", icon: Icons.photo, parent: 0, expandable: false, expanded: false },
+        { name: "Image C", date: "5/12/22", size: "22 MB", kind: "PNG", icon: Icons.photo, parent: 0, expandable: false, expanded: false },
+        { name: "Folder B", date: "10/20/21", size: "312 MB", kind: "Folder", icon: Icons.folder, parent: -1, expandable: true, expanded: false },
+        { name: "Folder C", date: "1/2/22", size: "67 MB", kind: "Folder", icon: Icons.folder, parent: -1, expandable: true, expanded: false }
+    ];
+    in property <[string]> columns: ["Name", "Date Modified", "Size", "Kind"];
+    in-out property <int> selected: 1;
+    in property <bool> enabled: true;
+    out property <bool> expanded: root.rows.length > 0 && root.rows[0].expanded;
+    callback picked(int);
+    callback toggled(int, bool);
+
+    property <bool> kbd: false;
+    function select(i: int) { if (root.enabled && i >= 0 && i < root.rows.length) { root.selected = i; root.picked(i); } }
+    function toggle(i: int) {
+        if (root.enabled && i >= 0 && i < root.rows.length && root.rows[i].expandable) {
+            root.rows[i] = OutlineNav.with-expanded(root.rows[i], !root.rows[i].expanded);
+            root.toggled(i, root.rows[i].expanded);
+            // a collapsed branch cannot keep the selection inside it
+            if (!OutlineNav.shown(root.rows, root.selected)) { root.selected = i; root.picked(i); }
+        }
+    }
+
+    width: 304px; height: 152px; border-radius: Theme.radius-xl; background: Theme.surface; clip: true;
+    opacity: root.enabled ? 1 : 0.5;
+    accessible-role: tree; accessible-label: "Outline"; accessible-enabled: root.enabled;
+
+    // Header bar with vertical column dividers
+    Rectangle {
+        x: 0px; y: 0px; width: parent.width; height: 22px; background: Theme.recede;
+        Text { x: 12px; text: root.columns[0]; font-size: Theme.font-micro; font-weight: Theme.weight-semibold; color: Theme.ink; vertical-alignment: center; }
+        Rectangle { x: 128px; y: 5px; width: 1px; height: 12px; background: Theme.line; }
+        Text { x: 134px; text: root.columns[1]; font-size: Theme.font-micro; color: Theme.mute; vertical-alignment: center; }
+        Rectangle { x: 206px; y: 5px; width: 1px; height: 12px; background: Theme.line; }
+        Text { x: 212px; text: root.columns[2]; font-size: Theme.font-micro; color: Theme.mute; vertical-alignment: center; }
+        Rectangle { x: 254px; y: 5px; width: 1px; height: 12px; background: Theme.line; }
+        Text { x: 260px; text: root.columns[3]; font-size: Theme.font-micro; color: Theme.mute; vertical-alignment: center; }
+    }
+    Rectangle { x: 0px; y: 22px; width: parent.width; height: 1px; background: Theme.line; }
+
+    Flickable {
+        x: 0px; y: 26px; width: parent.width; height: parent.height - 26px;
+        content-height: lay.preferred-height + 4px;
+        lay := VerticalLayout {
+            padding-left: 4px; padding-right: 4px; spacing: 1px;
+            for r[i] in root.rows: Rectangle {
+                property <bool> shown: OutlineNav.shown(root.rows, i);
+                property <int> depth: OutlineNav.depth(root.rows, i);
+                property <bool> on: root.selected == i;
+                height: shown ? 20px : 0px; visible: shown; border-radius: Theme.radius-xs;
+                background: on ? Theme.accent : Theme.clear;
+                accessible-role: list-item; accessible-label: r.name; accessible-checkable: true; accessible-checked: on;
+                accessible-expandable: r.expandable; accessible-expanded: r.expanded;
+                accessible-action-default => { root.select(i); }
+                accessible-action-expand => { root.toggle(i); }
+                // disclosure triangle (indented per level) and the row's icon
+                Icon { visible: r.expandable; x: 4px + depth * 14px; y: 4px; size: 13px; d: r.expanded ? Icons.chevron-small : Icons.chevron-right; tint: on ? Theme.white : Theme.mute; }
+                Icon { x: (r.expandable ? 20px : 20px) + depth * 14px; y: 3px; size: r.expandable ? 15px : 14px; d: r.icon; tint: on ? Theme.white : (r.expandable ? Theme.accent : Theme.mute); }
+                Text { x: 40px + depth * 14px; width: max(0px, 126px - 40px - depth * 14px); text: r.name; font-size: Theme.font-caption; color: Theme.ink; vertical-alignment: center; overflow: elide; }
+                Text { x: 130px; width: 74px; text: r.date; font-size: Theme.font-micro; color: on ? Theme.white : Theme.mute; vertical-alignment: center; overflow: elide; }
+                Text { x: 208px; width: 44px; text: r.size; font-size: Theme.font-micro; color: on ? Theme.white : Theme.mute; vertical-alignment: center; overflow: elide; }
+                Text { x: 256px; width: max(0px, parent.width - 256px - 4px); text: r.kind; font-size: Theme.font-micro; color: on ? Theme.white : Theme.mute; vertical-alignment: center; overflow: elide; }
+                // click selects; the triangle's own hit area toggles; a double click toggles as well
+                TouchArea { enabled: root.enabled && parent.shown; mouse-cursor: MouseCursor.pointer;
+                    clicked => { root.select(i); fs.focus(); }
+                    double-clicked => { root.toggle(i); } }
+                TouchArea { visible: r.expandable; enabled: root.enabled && parent.shown; x: depth * 14px; width: 22px;
+                    clicked => { root.select(i); root.toggle(i); fs.focus(); } }
+            }
+        }
+    }
+
+    // keyboard focus ring, inset
+    Rectangle { border-radius: root.border-radius; border-width: 2px; border-color: Theme.accent.with-alpha(0.65); background: transparent;
+        opacity: root.kbd && root.enabled ? 1 : 0; animate opacity { duration: 90ms; easing: ease-out; } }
+    fs := FocusScope {
+        enabled: root.enabled; focus-on-click: false;
+        focus-gained(reason) => { root.kbd = reason == FocusReason.tab-navigation; }
+        focus-lost => { root.kbd = false; }
+        key-pressed(e) => {
+            if (e.text == Key.DownArrow) { root.select(OutlineNav.step(root.rows, root.selected, 1)); return accept; }
+            if (e.text == Key.UpArrow) { root.select(OutlineNav.step(root.rows, root.selected, -1)); return accept; }
+            if (e.text == Key.Home) { root.select(OutlineNav.step(root.rows, -1, 1)); return accept; }
+            if (e.text == Key.End) { root.select(OutlineNav.step(root.rows, root.rows.length, -1)); return accept; }
+            if (e.text == Key.RightArrow) {
+                if (root.selected >= 0 && root.selected < root.rows.length && root.rows[root.selected].expandable) {
+                    if (!root.rows[root.selected].expanded) { root.toggle(root.selected); } else { root.select(OutlineNav.step(root.rows, root.selected, 1)); }
+                }
+                return accept;
+            }
+            if (e.text == Key.LeftArrow) {
+                if (root.selected >= 0 && root.selected < root.rows.length) {
+                    if (root.rows[root.selected].expandable && root.rows[root.selected].expanded) { root.toggle(root.selected); }
+                    else if (root.rows[root.selected].parent >= 0) { root.select(root.rows[root.selected].parent); }
+                }
+                return accept;
+            }
+            if (e.text == Key.Return || e.text == " ") { root.toggle(root.selected); return accept; }
+            return reject;
+        }
+    }
+}

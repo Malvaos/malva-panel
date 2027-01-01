@@ -1,0 +1,19 @@
+import { Theme, Label, Caption, ThemeIcon } from "@malva/malva.slint";
+// Shown only when a weather command is set up (see README): the panel has no weather source of its own.
+export component WidgetWeather inherits Rectangle {
+    in property <string> place: "Home";
+    in property <string> temperature: "21°";
+    in property <string> condition: "Mostly clear";
+    in property <string> range: "H:24°  L:14°";
+    in property <string> icon: "weather";
+    height: 120px; border-radius: Theme.radius-3xl; background: Theme.surface;
+    HorizontalLayout { padding: 14px;
+        VerticalLayout { spacing: 1px; horizontal-stretch: 1;
+            Label { text: root.place; font-weight: Theme.weight-semibold; overflow: elide; }
+            Text { text: root.temperature; font-size: 36px; font-weight: Theme.weight-semibold; color: Theme.ink; }
+            Caption { text: root.condition; overflow: elide; }
+            Caption { text: root.range; }
+        }
+        VerticalLayout { alignment: start; ThemeIcon { name: root.icon; size: 34px; } }
+    }
+}

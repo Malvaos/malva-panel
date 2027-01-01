@@ -1,0 +1,27 @@
+// disclosure.slint — squircle chevron button + title, revealing a content panel that you fill.
+// The panel unrolls from its top edge (it stays put while the spring overshoots) and the control grows with it.
+// Click the chevron, or Tab to it and press Space / Return.
+import { Theme } from "global.slint";
+import { Icon, Icons } from "icons.slint";
+import { Squircle } from "shapes.slint";
+import { Pressable } from "pressable.slint";
+
+export component DisclosureControl inherits Rectangle {
+    in property <string> title;
+    in property <string> subtitle;
+    in-out property <bool> expanded: false;
+    in property <length> content-height: 84px;
+    in property <bool> enabled: true;
+    callback toggled(bool);
+    width: 296px; height: 64px + (expanded ? content-height : 0px);
+    animate height { duration: Theme.duration-slow; easing: Theme.ease-spring; }
+    Squircle { x: 0px; y: 0px; width: 52px; height: 52px; paint: expanded ? Theme.accent : Theme.surface-hi; animate paint { duration: Theme.duration-base; }
+        opacity: root.enabled ? 1 : 0.5;
+        Icon { d: Icons.chevron-down; size: 24px; x: 14px; y: 14px; transform-rotation: expanded ? 180deg : 0deg; animate transform-rotation { duration: Theme.duration-slow; easing: Theme.ease-spring; } }
+        Pressable { enabled: root.enabled; ring-corner: 16px; accessible-label: root.title; accessible-expanded: root.expanded; clicked => { expanded = !expanded; root.toggled(expanded); } } }
+    Text { x: 68px; y: 4px; width: parent.width - 68px; text: title; font-size: 18px; font-weight: Theme.weight-semibold; color: Theme.ink; overflow: elide; }
+    Text { x: 68px; y: 30px; width: parent.width - 68px; text: subtitle; font-size: Theme.font-footnote; color: Theme.mute; overflow: elide; }
+    // y: 0 pins the panel to the top of the clip window
+    Rectangle { x: 0px; y: 64px; width: parent.width; height: expanded ? content-height : 0px; clip: true; animate height { duration: Theme.duration-slow; easing: Theme.ease-spring; }
+        Rectangle { y: 0px; height: content-height; border-radius: 18px; background: Theme.surface; @children } }
+}

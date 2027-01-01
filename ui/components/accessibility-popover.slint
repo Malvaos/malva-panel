@@ -1,0 +1,18 @@
+import { PopCard } from "pop-card.slint";
+import { PopoverHeader } from "popover-header.slint";
+import { SettingLine } from "setting-line.slint";
+import { SliderCard } from "slider-card.slint";
+// Display comforts. The panel keeps the values and tells the desktop (`changed`); the toolkit's Theme has no such switches.
+export component AccessibilityPopover inherits PopCard {
+    in-out property <bool> reduce-motion;
+    in-out property <bool> high-contrast;
+    in-out property <bool> reduce-transparency: true;
+    in-out property <float> text-size: 0.5;
+    callback changed();
+    pw: 340px;
+    PopoverHeader { title: "Accessibility"; }
+    SettingLine { glyph: "lightning"; title: "Reduce motion"; on <=> root.reduce-motion; toggled(v) => { root.changed(); } }
+    SettingLine { glyph: "eye"; title: "High contrast"; on <=> root.high-contrast; toggled(v) => { root.changed(); } }
+    SettingLine { glyph: "window"; title: "Reduce transparency"; on <=> root.reduce-transparency; toggled(v) => { root.changed(); } }
+    SliderCard { glyph: "paragraph"; title: "Text size"; value <=> root.text-size; edited(v) => { root.changed(); } }
+}

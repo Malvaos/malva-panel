@@ -1,0 +1,21 @@
+// focus-ring.slint — the keyboard-focus halo shared by every Malva control.
+// Put it as a child of the control: it fills the control, and its ring grows `grow` outside it and follows `corner`.
+import { Theme } from "global.slint";
+
+export component FocusRing inherits Rectangle {
+    in property <bool> shown: false;
+    in property <length> corner: Theme.radius-md;
+    in property <length> grow: 3px;
+    Rectangle {
+        x: -root.grow;
+        y: -root.grow;
+        width: parent.width + 2 * root.grow;
+        height: parent.height + 2 * root.grow;
+        border-radius: root.corner + root.grow;
+        border-width: 3px;
+        border-color: Theme.accent.with-alpha(0.65);
+        background: transparent;
+        opacity: root.shown ? 1 : 0;
+        animate opacity { duration: 90ms; easing: ease-out; }
+    }
+}

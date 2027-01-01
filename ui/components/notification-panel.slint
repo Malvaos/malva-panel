@@ -1,0 +1,37 @@
+import { Theme, Label, Caption } from "@malva/malva.slint";
+import { PopCard } from "pop-card.slint";
+import { PopoverHeader } from "popover-header.slint";
+import { NotificationItem } from "notification-item.slint";
+import { WidgetCalendar } from "widget-calendar.slint";
+import { WidgetWeather } from "widget-weather.slint";
+import { SettingLine } from "setting-line.slint";
+import { Notice } from "../types.slint";
+export component NotificationPanel inherits PopCard {
+    in property <[Notice]> notices;
+    in property <int> older;
+    in-out property <bool> dnd;
+    in property <string> cal-weekday: "MONDAY";
+    in property <string> cal-day: "30";
+    in property <string> cal-title: "Design review";
+    in property <string> cal-detail: "9:30 - 10:30";
+    in property <bool> has-weather;
+    in property <string> w-place;
+    in property <string> w-temperature;
+    in property <string> w-condition;
+    in property <string> w-range;
+    in property <string> w-icon: "weather";
+    callback dismiss(int);
+    callback clear();
+    callback dnd-changed(bool);
+    callback open-notice(int);
+    pw: 400px;
+    PopoverHeader { title: "Notifications"; action: root.notices.length > 0 ? "Clear all" : ""; action-clicked => { root.clear(); } }
+    if root.notices.length == 0 : Label { text: "You are all caught up"; color: Theme.mute; horizontal-alignment: center; height: 56px; }
+    for n in root.notices : NotificationItem { glyph: n.glyph; title: n.title; body: n.body; time: n.time; gone: n.gone; dismiss => { root.dismiss(n.id); } clicked => { root.open-notice(n.id); } }
+    if root.older > 0 : Caption { text: root.older == 1 ? "1 older notification" : root.older + " older notifications"; horizontal-alignment: center; height: 18px; }
+    HorizontalLayout { spacing: 8px;
+        WidgetCalendar { horizontal-stretch: 1; weekday: root.cal-weekday; day: root.cal-day; title: root.cal-title; detail: root.cal-detail; }
+        if root.has-weather : WidgetWeather { horizontal-stretch: 1; place: root.w-place; temperature: root.w-temperature; condition: root.w-condition; range: root.w-range; icon: root.w-icon; }
+    }
+    SettingLine { glyph: "moon"; title: "Do Not Disturb"; on <=> root.dnd; toggled(v) => { root.dnd-changed(v); } }
+}

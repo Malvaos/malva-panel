@@ -1,0 +1,19 @@
+import { Theme, Label, Caption, Button, ButtonKind } from "@malva/malva.slint";
+import { PopCard } from "pop-card.slint";
+// "Restart?" / "Shut down?" before the computer does it.
+export component ConfirmPopover inherits PopCard {
+    in property <string> title: "Shut Down";
+    in property <string> message: "Everything that is open will be closed.";
+    in property <string> confirm: "Shut Down";
+    in property <bool> danger: true;
+    callback confirmed();
+    callback cancelled();
+    pw: 320px;
+    Label { text: root.title; font-size: Theme.font-headline; font-weight: Theme.weight-semibold; height: 30px; vertical-alignment: center; }
+    Caption { text: root.message; wrap: word-wrap; height: 36px; }
+    HorizontalLayout { height: 40px; spacing: 8px; alignment: end;
+        Rectangle { width: 120px; Button { x: 0px; y: 2px; compact: true; label: "Cancel"; kind: ButtonKind.secondary; clicked => { root.cancelled(); } } }
+        Rectangle { width: 132px; Button { x: 0px; y: 2px; compact: true; label: root.confirm; kind: root.danger ? ButtonKind.destructive : ButtonKind.primary; clicked => { root.confirmed(); } } }
+    }
+    FocusScope { height: 0px; key-pressed(e) => { if (e.text == Key.Escape) { root.cancelled(); return accept; } if (e.text == Key.Return) { root.confirmed(); return accept; } reject } init => { self.focus(); } }
+}

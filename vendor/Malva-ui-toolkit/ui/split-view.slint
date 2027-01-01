@@ -1,0 +1,64 @@
+// split-view.slint — three resizable panes (sidebar | canvas | inspector) with draggable dividers.
+// The panes show their live width; put your own content in the body. The dividers are thin grab strips laid OVER that content,
+// so they stay draggable wherever the content is. Drag a divider, or Tab to it and use ← → (hold Shift for bigger steps).
+import { Theme } from "global.slint";
+
+export component SplitView inherits Rectangle {
+    in property <[string]> titles: ["Sidebar", "Canvas", "Inspector"];
+    in-out property <length> leading: 86px;
+    in-out property <length> trailing: 78px;
+    in property <length> min-pane: 48px;
+    out property <length> center-width: max(0px, self.width - leading - trailing - 2px);
+    property <[length]> widths: [leading, center-width, trailing];
+    property <length> grip: 12px;                 // width of the grab strip around each divider
+    property <length> gx1: 0px;
+    property <length> gx2: 0px;
+    property <bool> hot1: g1.has-hover || g1.pressed || (k1.has-focus && kbd1);
+    property <bool> hot2: g2.has-hover || g2.pressed || (k2.has-focus && kbd2);
+    property <bool> kbd1: false;
+    property <bool> kbd2: false;
+    function set-leading(v: length) { leading = max(min-pane, min(max(min-pane, root.width - trailing - min-pane - 2px), v)); }
+    function set-trailing(v: length) { trailing = max(min-pane, min(max(min-pane, root.width - leading - min-pane - 2px), v)); }
+    width: 304px; height: 140px; border-radius: Theme.radius-xl; background: Theme.surface; clip: true;
+    Rectangle { x: 0px; width: leading; background: Theme.recede; }
+    Rectangle { x: parent.width - trailing; width: trailing; background: Theme.recede; }
+    for t[i] in titles: Rectangle { x: i == 0 ? 0px : (i == 1 ? leading + 1px : parent.width - trailing); width: widths[i];
+        Text { y: 48px; width: parent.width; text: t; font-size: Theme.font-caption; font-weight: Theme.weight-semibold; letter-spacing: 0.8px; color: Theme.mute; horizontal-alignment: center; overflow: elide; }
+        Text { y: 66px; width: parent.width; text: round(widths[i] / 1px); font-size: Theme.font-title; font-weight: Theme.weight-light; color: Theme.ink; horizontal-alignment: center; } }
+    Rectangle { @children }
+    // divider 1 (leading | canvas)
+    Rectangle { x: leading - grip / 2; width: grip; height: parent.height;
+        Rectangle { x: (parent.width - self.width) / 2; width: hot1 ? 3px : 1px; background: hot1 ? Theme.accent : Theme.surface-top; animate width { duration: Theme.duration-fast; } }
+        k1 := FocusScope { focus-on-click: false;
+            focus-gained(reason) => { kbd1 = reason == FocusReason.tab-navigation; }
+            focus-lost => { kbd1 = false; }
+            key-pressed(e) => {
+                if (e.text == Key.LeftArrow) { set-leading(leading - (e.modifiers.shift ? 32px : 8px)); return accept; }
+                if (e.text == Key.RightArrow) { set-leading(leading + (e.modifiers.shift ? 32px : 8px)); return accept; }
+                return reject;
+            } }
+        g1 := TouchArea { mouse-cursor: MouseCursor.col-resize;
+            accessible-role: slider; accessible-label: "Resize \{titles[0]}"; accessible-value: round(leading / 1px); accessible-value-minimum: round(min-pane / 1px); accessible-value-maximum: round((root.width - trailing - min-pane - 2px) / 1px); accessible-value-step: 8;
+            accessible-action-increment => { set-leading(leading + 8px); } accessible-action-decrement => { set-leading(leading - 8px); }
+            pointer-event(e) => { if (e.kind == PointerEventKind.down) { gx1 = self.mouse-x; k1.focus(); } }
+            // the strip moves with the divider, so apply the pointer's offset from where it grabbed as an increment
+            moved => { if (self.pressed) { set-leading(leading + self.mouse-x - gx1); } } }
+    }
+    // divider 2 (canvas | trailing)
+    Rectangle { x: root.width - trailing - grip / 2; width: grip; height: parent.height;
+        Rectangle { x: (parent.width - self.width) / 2; width: hot2 ? 3px : 1px; background: hot2 ? Theme.accent : Theme.surface-top; animate width { duration: Theme.duration-fast; } }
+        k2 := FocusScope { focus-on-click: false;
+            focus-gained(reason) => { kbd2 = reason == FocusReason.tab-navigation; }
+            focus-lost => { kbd2 = false; }
+            key-pressed(e) => {
+                if (e.text == Key.LeftArrow) { set-trailing(trailing + (e.modifiers.shift ? 32px : 8px)); return accept; }
+                if (e.text == Key.RightArrow) { set-trailing(trailing - (e.modifiers.shift ? 32px : 8px)); return accept; }
+                return reject;
+            } }
+        g2 := TouchArea { mouse-cursor: MouseCursor.col-resize;
+            accessible-role: slider; accessible-label: "Resize \{titles[2]}"; accessible-value: round(trailing / 1px); accessible-value-minimum: round(min-pane / 1px); accessible-value-maximum: round((root.width - leading - min-pane - 2px) / 1px); accessible-value-step: 8;
+            accessible-action-increment => { set-trailing(trailing + 8px); } accessible-action-decrement => { set-trailing(trailing - 8px); }
+            pointer-event(e) => { if (e.kind == PointerEventKind.down) { gx2 = self.mouse-x; k2.focus(); } }
+            moved => { if (self.pressed) { set-trailing(trailing - (self.mouse-x - gx2)); } } }
+    }
+}

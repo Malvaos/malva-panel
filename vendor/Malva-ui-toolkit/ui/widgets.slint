@@ -1,0 +1,77 @@
+// widgets.slint — Home Screen small, medium and large widgets laid out with a dock.
+// All text is a property (status line, the four small widgets, the large "up next" card, the two wide widgets). Tap a widget to
+// select it (`active-widget`: 0-3 small, 4 large, 5-6 wide); every widget is a keyboard button (Tab, then Space / Return).
+import { Theme } from "global.slint";
+import { Pressable } from "pressable.slint";
+
+export component HomeWidgets inherits Rectangle {
+    in-out property <int> active-widget: 2;
+    in property <string> status-left: "9:41  Mon Jun 22";
+    in property <string> status-right: "100%";
+    in property <[string]> small: ["72°", "84%", "Mon", "3 PM"];
+    in property <string> event-kicker: "UP NEXT";
+    in property <string> event-title: "Design Sync";
+    in property <string> event-time: "10:00 – 11:00";
+    in property <[string]> wide: ["Stocks +2.4%", "Move 420 CAL"];
+    in property <bool> enabled: true;
+    callback picked(int);
+    function pick(i: int) { if (root.enabled) { root.active-widget = i; root.picked(i); } }
+
+    width: 304px; height: 152px; border-radius: Theme.radius-2xl; background: Theme.recede; clip: true;
+    opacity: root.enabled ? 1 : 0.5;
+    accessible-role: list; accessible-label: "Widgets";
+
+    // Status bar
+    Text { x: 14px; y: 6px; width: 150px; text: root.status-left; font-size: 8px; font-weight: 600; color: Theme.mute; overflow: elide; }
+    Text { x: parent.width - 62px; y: 6px; width: 48px; text: root.status-right; font-size: 8px; font-weight: 600; color: Theme.mute; horizontal-alignment: right; overflow: elide; }
+
+    // 2x2 Small widgets on left
+    for i in 4: Rectangle {
+        property <int> gx: mod(i, 2);
+        property <int> gy: Math.floor(i / 2);
+        x: 14px + gx * 45px;
+        y: 22px + gy * 45px;
+        width: 39px; height: 39px; border-radius: Theme.radius-md;
+        background: root.active-widget == i ? Theme.accent : Theme.surface-hi;
+        Text {
+            x: 6px; width: parent.width - 8px; y: 6px;
+            text: root.small[i];
+            font-size: 9.5px; font-weight: 700; color: Theme.white; overflow: elide;
+        }
+        Rectangle {
+            x: 6px; y: 24px; width: 22px; height: 5px; border-radius: 2.5px;
+            background: Theme.white.with-alpha(0.35);
+        }
+        Pressable { enabled: root.enabled; ring-corner: Theme.radius-md; accessible-label: root.small[i]; accessible-checkable: true; accessible-checked: root.active-widget == i; clicked => { root.pick(i); } }
+    }
+
+    // Center Large 2x2 Widget (width: 92px, ample padding so text never touches border)
+    Rectangle {
+        x: 106px; y: 22px; width: 92px; height: 84px; border-radius: Theme.radius-lg;
+        background: root.active-widget == 4 ? Theme.accent : Theme.surface;
+        border-width: 1px; border-color: Theme.line; clip: true;
+        Text { x: 10px; y: 8px; width: parent.width - 20px; text: root.event-kicker; font-size: 7.5px; font-weight: 700; color: Theme.accent-text; overflow: elide; }
+        Text { x: 10px; y: 22px; width: parent.width - 20px; text: root.event-title; font-size: 10px; font-weight: 600; color: Theme.ink; overflow: elide; }
+        Text { x: 10px; y: 36px; width: parent.width - 20px; text: root.event-time; font-size: 8.5px; color: Theme.mute; overflow: elide; }
+        for r in 2: Rectangle { x: 10px; y: 56px + r * 10px; width: 68px - r * 18px; height: 5px; border-radius: 2.5px; background: Theme.surface-hi; }
+        Pressable { enabled: root.enabled; ring-corner: Theme.radius-lg; accessible-label: root.event-title; accessible-checkable: true; accessible-checked: root.active-widget == 4; clicked => { root.pick(4); } }
+    }
+
+    // Right 2 stacked Medium wide widgets
+    for r in 2: Rectangle {
+        x: 204px; y: 22px + r * 45px; width: 86px; height: 39px; border-radius: Theme.radius-md;
+        background: root.active-widget == 5 + r ? Theme.accent : Theme.surface-hi; clip: true;
+        Text { x: 8px; y: 6px; width: parent.width - 16px; text: root.wide[r]; font-size: 8.5px; font-weight: 600; color: Theme.white; overflow: elide; }
+        Rectangle { x: 8px; y: 24px; width: 68px; height: 5px; border-radius: 2.5px; background: Theme.white.with-alpha(0.35); }
+        Pressable { enabled: root.enabled; ring-corner: Theme.radius-md; accessible-label: root.wide[r]; accessible-checkable: true; accessible-checked: root.active-widget == 5 + r; clicked => { root.pick(5 + r); } }
+    }
+
+    // Bottom Dock with 6 icons
+    Rectangle {
+        x: (parent.width - 136px) / 2; y: 118px; width: 136px; height: 24px; border-radius: 12px; background: Theme.surface;
+        for d in 6: Rectangle {
+            x: 8px + d * 20px; y: 4px; width: 16px; height: 16px; border-radius: 4px;
+            background: d == 0 || d == 3 ? Theme.accent : Theme.surface-top;
+        }
+    }
+}

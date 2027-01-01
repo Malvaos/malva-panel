@@ -1,0 +1,64 @@
+// text-field.slint — field with an animated focus ring and a clear button. It is single-line by default; `multiline` makes it a
+// text box, and a leading glyph, a suffix and a trailing button are optional slots.
+// A click anywhere on the field (padding included) puts the caret in it. `accepted` fires on Return, `edited` on every change.
+import { ClearButton } from "buttons.slint";
+import { Theme } from "global.slint";
+import { Glyph } from "malva-icons.slint";
+import { Pressable } from "pressable.slint";
+
+export component TextField inherits Rectangle {
+    in-out property <string> text;
+    in property <string> placeholder: "Your name";
+    in property <bool> autofocus: false;
+    in property <bool> enabled: true;
+    in property <bool> read-only: false;
+    // The text is not acceptable: the border turns red.
+    in property <bool> invalid: false;
+    // For specimen sheets and design previews: draw the focused state without the caret.
+    in property <bool> force-focus: false;
+    in property <InputType> input-type: InputType.text;
+    // Several lines, wrapped at word ends; give the field a taller `height`.
+    in property <bool> multiline: false;
+    // A Malva glyph (see icons/ICONS.md) before the text.
+    in property <string> leading-icon;
+    // A short unit after the text ("MB", "%").
+    in property <string> suffix;
+    // A Malva glyph for a button at the right end (show password, browse); it replaces the clear button.
+    in property <string> trailing-icon;
+    // What a screen reader says for the trailing button.
+    in property <string> trailing-label;
+    callback accepted(string);
+    callback edited(string);
+    callback trailing-clicked();
+    out property <bool> has-focus: field.has-focus;
+    property <length> left: root.leading-icon != "" ? 38px : 12px;
+    property <length> right: root.trailing-icon != "" ? 44px : 40px;
+    public function focus-field() { field.focus(); }
+    public function select-all() { field.select-all(); }
+    public function set-selection-offsets(start: int, end: int) { field.set-selection-offsets(start, end); }
+    init => { if (autofocus) { field.focus(); } }
+    width: 304px; height: 44px; border-radius: Theme.radius-xl; background: Theme.surface;
+    border-width: 2px; border-color: root.invalid ? Theme.danger : (field.has-focus || root.force-focus) ? Theme.accent : (Theme.dark ? Theme.clear : Theme.field-border); animate border-color { duration: Theme.duration-fast; }
+    opacity: root.enabled ? 1 : 0.5;
+    TouchArea { enabled: root.enabled; mouse-cursor: MouseCursor.text; clicked => { field.focus(); } }
+    if root.leading-icon != "": Glyph { x: 12px; y: root.multiline ? 12px : (parent.height - self.height) / 2; name: root.leading-icon; size: 18px; tint: Theme.mute; }
+    field := TextInput { x: root.left; y: root.multiline ? 10px : 0px; width: parent.width - root.left - root.right - (root.suffix != "" ? su.preferred-width + 8px : 0px);
+        height: root.multiline ? parent.height - 20px : parent.height - 4px; text <=> root.text; font-size: Theme.font-headline; color: Theme.ink;
+        vertical-alignment: root.multiline ? TextVerticalAlignment.top : TextVerticalAlignment.center;
+        single-line: !root.multiline; wrap: root.multiline ? TextWrap.word-wrap : TextWrap.no-wrap;
+        enabled: root.enabled; read-only: root.read-only; input-type: root.input-type;
+        accessible-placeholder-text: root.placeholder;
+        accepted => { root.accepted(root.text); }
+        edited => { root.edited(root.text); } }
+    Text { x: root.left; y: root.multiline ? 10px : 0px; width: field.width; height: root.multiline ? 24px : parent.height - 4px; text: placeholder; font-size: Theme.font-headline; color: Theme.faint;
+        vertical-alignment: center; overflow: elide; visible: root.text == ""; }
+    su := Text { x: parent.width - self.width - root.right + 4px; height: parent.height - 4px; text: root.suffix; font-size: Theme.font-body; color: Theme.mute; vertical-alignment: center; visible: root.suffix != ""; }
+    if root.trailing-icon != "": Rectangle {
+        x: parent.width - 44px - 2px; y: 0px; width: 44px; height: root.multiline ? 44px : parent.height - 4px; border-radius: Theme.radius-lg;
+        background: tb.hovered ? Theme.text.with-alpha(0.07) : Theme.clear;
+        Glyph { x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; name: root.trailing-icon; size: 18px; tint: Theme.mute; }
+        tb := Pressable { enabled: root.enabled; ring-corner: Theme.radius-lg; accessible-label: root.trailing-label; clicked => { root.trailing-clicked(); } }
+    }
+    ClearButton { x: parent.width - 12px - self.width; y: (parent.height - self.height) / 2; visible: root.trailing-icon == "" && !root.multiline && root.text != "" && field.has-focus && root.enabled && !root.read-only;
+        clicked => { root.text = ""; field.focus(); root.edited(""); } }
+}

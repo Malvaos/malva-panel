@@ -1,0 +1,43 @@
+// tool-button.slint — a borderless square button for toolbars and headers: a plate under the pointer, and the accent
+// when the mode it stands for is on. It draws a Malva glyph, or whatever is put inside it.
+import { Theme } from "global.slint";
+import { Pressable } from "pressable.slint";
+import { Glyph } from "malva-icons.slint";
+
+export component ToolButton inherits Rectangle {
+    // A Malva glyph (see icons/ICONS.md). Leave it empty to put your own picture inside the button.
+    in property <string> icon;
+    // What a screen reader says.
+    in property <string> label;
+    in property <bool> enabled: true;
+    // The button of the mode that is showing.
+    in property <bool> checked: false;
+    in property <length> glyph-size: 18px;
+    // For specimen sheets and design previews: draw the pointer-over state without a pointer.
+    in property <bool> force-hover: false;
+    callback clicked();
+    width: 30px;
+    height: 30px;
+    border-radius: Theme.radius-lg - 1px;
+    background: root.checked ? Theme.accent.with-alpha(Theme.dark ? 0.26 : 0.16)
+        : hit.pressed ? Theme.text.with-alpha(0.12)
+        : (hit.hovered || root.force-hover) && root.enabled ? Theme.text.with-alpha(0.07)
+        : Theme.clear;
+    animate background { duration: Theme.duration-fast; }
+    opacity: root.enabled ? 1 : 0.4;
+    if root.icon != "": Glyph {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        name: root.icon;
+        size: root.glyph-size;
+        tint: root.checked ? Theme.accent-text : Theme.text;
+    }
+    hit := Pressable {
+        enabled: root.enabled;
+        ring-corner: Theme.radius-lg;
+        accessible-label: root.label;
+        clicked => {
+            root.clicked();
+        }
+    }
+}

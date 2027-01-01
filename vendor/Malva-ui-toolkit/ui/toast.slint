@@ -1,0 +1,46 @@
+// toast.slint — a short message that goes by itself: a pill with a Malva glyph and a line of text. The owner decides when
+// it comes and goes (a fade driven by its own timer); the toast only draws.
+import { Theme } from "global.slint";
+import { Typo } from "../slint/tokens.slint";
+import { Glyph } from "malva-icons.slint";
+import { Tone, ToneColors } from "tone.slint";
+
+export component Toast inherits Rectangle {
+    in property <string> text;
+    // A Malva glyph (see icons/ICONS.md).
+    in property <string> icon: "success";
+    in property <Tone> tone: Tone.success;
+    height: 40px;
+    width: lay.preferred-width;
+    border-radius: self.height / 2;
+    background: Theme.surface-top;
+    border-width: 1px;
+    border-color: Theme.field-border;
+    drop-shadow-color: Theme.shadow-strong;
+    drop-shadow-blur: 20px;
+    drop-shadow-offset-y: 6px;
+    accessible-role: AccessibleRole.text;
+    accessible-label: root.text;
+    lay := HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 18px;
+        spacing: 8px;
+        VerticalLayout {
+            alignment: center;
+            Glyph {
+                name: root.icon;
+                tint: ToneColors.text(root.tone);
+                size: 16px;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            Text {
+                text: root.text;
+                font-family: Typo.font-family;
+                font-size: Typo.body;
+                color: Theme.text;
+            }
+        }
+    }
+}

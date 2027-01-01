@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Malva Panel
+GenericName=Top bar
+Comment=The top bar with app menus, status items, control centre and notifications
+Exec=malva-panel
+Icon=malva-panel
+Terminal=false
+NoDisplay=true
+Categories=System;DesktopSettings;
+Keywords=panel;bar;menu bar;notifications;control centre;
+StartupWMClass=malva-panel
+X-GNOME-Autostart-enabled=true

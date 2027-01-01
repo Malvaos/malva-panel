@@ -1,0 +1,16 @@
+{
+  "brand": {
+    "petal": "#E6DAE8",
+    "lilac": "#DEC3E0",
+    "orchid": "#B84F9F",
+    "plum": "#8C3274",
+    "mallow": "#DC73C2",
+    "leaf": "#274903",
+    "ink": "#2A1226"
+  },
+  "seeds": {
+    "light_accent": "#8C3274",
+    "dark_accent": "#DC73C2"
+  },
+  "corner_exponent": 4.0
+}

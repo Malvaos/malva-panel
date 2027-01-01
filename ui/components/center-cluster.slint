@@ -1,0 +1,9 @@
+import { ClockButton } from "clock-button.slint";
+export component CenterCluster inherits HorizontalLayout {
+    in property <string> date: "Mon 30 Nov";
+    in property <string> time: "9:41";
+    in property <bool> active;
+    callback clicked();
+    alignment: center;
+    VerticalLayout { alignment: center; ClockButton { text: root.date + "  " + root.time; label: "Notifications"; active: root.active; clicked => { root.clicked(); } } }
+}

@@ -1,0 +1,13 @@
+// activity-rings.slint — three concentric progress rings. Each value is clamped to 0…1; missing values draw an empty ring.
+import { Theme } from "global.slint";
+import { Arc } from "shapes.slint";
+
+export component ActivityRings inherits Rectangle {
+    in property <[float]> values: [0.75, 0.63, 0.5];
+    in property <[color]> colors: [Theme.accent, Theme.white, Theme.mute];
+    in property <string> label: "Activity";
+    width: 150px; height: 150px;
+    accessible-role: none; accessible-label: root.label;
+    for c[i] in colors: Arc { width: 150px; height: 150px; radius: 64px - i * 19px; thickness: 14px; paint: Theme.surface; start: 0deg; span: 360deg; }
+    for c[i] in colors: Arc { width: 150px; height: 150px; radius: 64px - i * 19px; thickness: 14px; paint: c; start: 0deg; span: 360deg * max(0, min(1, values[i])); }
+}

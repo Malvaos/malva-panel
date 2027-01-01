@@ -1,0 +1,50 @@
+// action-sheet.slint — modal action sheet with a title, a message and stacked action pills.
+// The sheet grows with the number of actions and the length of the message (which wraps). Every action is a keyboard
+// button (Tab, then Space / Return); `destructive-index` paints one of them in the danger colour.
+import { Theme } from "global.slint";
+import { Pressable } from "pressable.slint";
+
+export component ActionSheet inherits Rectangle {
+    in property <string> title: "Action Title";
+    in property <string> message: "A short description of the action.";
+    in property <[string]> actions: ["Action 1", "Action 2", "Action 3"];
+    in property <int> destructive-index: 2;
+    in property <bool> enabled: true;
+    in-out property <string> picked: "";
+    callback selected(int, string);
+
+    property <length> message-h: max(14px, msg.preferred-height);
+    property <length> actions-y: 29px + message-h + 9px;          // 52 px for a one-line message
+
+    width: 244px; height: actions-y + max(0, actions.length) * 30px + 12px; border-radius: Theme.radius-3xl; background: Theme.surface;
+    drop-shadow-blur: 24px; drop-shadow-color: Theme.shadow; drop-shadow-offset-y: 8px;
+    accessible-role: groupbox; accessible-label: root.title; accessible-description: root.message;
+
+    Text { x: 18px; y: 12px; width: parent.width - 36px; text: root.title; font-size: Theme.font-body; font-weight: Theme.weight-semibold; color: Theme.ink; overflow: elide; }
+    msg := Text { x: 18px; y: 29px; width: parent.width - 36px; text: root.message; font-size: Theme.font-caption; color: Theme.mute; wrap: word-wrap; }
+
+    for act[i] in root.actions: Rectangle {
+        x: 14px; y: actions-y + i * 30px; width: parent.width - 28px; height: 26px;
+        border-radius: 13px;
+        background: hit.pressed ? Theme.surface-top : (hit.hovered ? Theme.surface-hi.brighter(0.08) : Theme.surface-hi);
+        animate background { duration: Theme.duration-fast; }
+        opacity: root.enabled ? 1 : 0.5;
+        Text {
+            x: 10px; width: parent.width - 20px;
+            text: act;
+            font-size: Theme.font-footnote;
+            font-weight: Theme.weight-semibold;
+            color: i == root.destructive-index ? Theme.danger : Theme.ink;
+            overflow: elide;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+        hit := Pressable {
+            enabled: root.enabled; ring-corner: 13px; accessible-label: act;
+            clicked => {
+                root.picked = act;
+                root.selected(i, act);
+            }
+        }
+    }
+}

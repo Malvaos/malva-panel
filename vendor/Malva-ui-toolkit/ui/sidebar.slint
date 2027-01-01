@@ -1,0 +1,40 @@
+// sidebar.slint — source-list pieces: SidebarRow (selection pill), SidebarHeader (collapse chevron), SidebarSection.
+// Rows and headers are keyboard buttons (Tab, then Space / Return); long labels are elided before the count.
+import { Theme } from "global.slint";
+import { Icon, Icons } from "icons.slint";
+import { Pressable } from "pressable.slint";
+
+export component SidebarRow inherits Rectangle {
+    in property <string> label;
+    in property <string> glyph;
+    in property <string> count;
+    in property <bool> on: false;
+    in property <bool> enabled: true;
+    callback pick();
+    height: 26px; border-radius: Theme.radius-md; background: on ? Theme.accent : (hit.hovered ? Theme.surface-hi : Theme.clear);
+    opacity: root.enabled ? 1 : 0.5;
+    Icon { x: 8px; y: 5px; size: 16px; d: glyph; tint: on ? Theme.white : Theme.accent; }
+    Text { x: 32px; width: max(0px, parent.width - 32px - 44px); height: 26px; text: label; font-size: Theme.font-body; font-weight: on ? 600 : 400; color: Theme.ink; vertical-alignment: center; overflow: elide; }
+    Text { x: parent.width - 40px; width: 32px; height: 26px; text: count; font-size: Theme.font-footnote; color: on ? Theme.on-accent-soft : Theme.mute; horizontal-alignment: right; vertical-alignment: center; }
+    hit := Pressable { enabled: root.enabled; ring-corner: Theme.radius-md; accessible-label: root.label; accessible-checkable: true; accessible-checked: root.on; clicked => { pick(); } }
+}
+
+export component SidebarHeader inherits Rectangle {
+    in property <string> title;
+    in-out property <bool> open: true;
+    height: 20px;
+    Text { x: 8px; width: max(0px, parent.width - 8px - 30px); height: 20px; text: title; font-size: Theme.font-caption; font-weight: Theme.weight-bold; letter-spacing: 0.8px; color: Theme.mute; vertical-alignment: center; overflow: elide; }
+    Icon { x: parent.width - 26px; y: 3px; size: 14px; d: Icons.chevron-small; tint: Theme.mute; transform-rotation: open ? 0deg : -90deg;
+        animate transform-rotation { duration: Theme.duration-base; easing: Theme.ease-spring; } }
+    Pressable { ring-corner: Theme.radius-sm; accessible-label: root.title; accessible-expanded: root.open; clicked => { open = !open; } }
+}
+
+export component SidebarSection inherits Rectangle {
+    in property <string> title;
+    in property <int> rows: 2;
+    in-out property <bool> open: true;
+    height: 20px + (open ? rows * 26px : 0px);
+    animate height { duration: Theme.duration-slow; easing: Theme.ease-spring; }
+    SidebarHeader { x: 0px; y: 0px; width: parent.width; title: root.title; open <=> root.open; }
+    Rectangle { x: 0px; y: 20px; width: parent.width; height: parent.height - 20px; clip: true; @children }
+}

@@ -1,0 +1,10 @@
+// malva-style.slint — Malva OS control sizes and appearance (light / dark, Malva plum & orchid accents).
+export enum MalvaControlSize { regular, small, mini }
+export enum ControlSize { small, medium, large }
+export enum ForceState { none, hover, pressed, focus }
+
+export global MalvaStyle {
+    in-out property <bool> dark: false;
+    in-out property <color> accent-light: #8C3274;   // Malva plum (light.toml)
+    in-out property <color> accent-dark: #B84F9F;    // Malva orchid (dark.toml)
+}

@@ -1,0 +1,14 @@
+import { Theme, Switch, Label } from "@malva/malva.slint";
+import { Glyph } from "@malva/malva.slint";
+// A grouped row: glyph, title, switch.
+export component SettingLine inherits Rectangle {
+    in property <string> glyph; in property <string> title;
+    in-out property <bool> on;
+    callback toggled(bool);
+    height: 56px; border-radius: Theme.radius-3xl; background: Theme.surface;
+    HorizontalLayout { padding-left: 16px; padding-right: 14px; spacing: 12px;
+        VerticalLayout { alignment: center; Glyph { name: root.glyph; size: 22px; tint: Theme.accent-text; } }
+        Label { text: root.title; font-size: Theme.font-callout; horizontal-stretch: 1; }
+        VerticalLayout { alignment: center; Switch { on <=> root.on; label: root.title; toggled(v) => { root.toggled(v); } } }
+    }
+}
